@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Dashboard | Service Connect</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #172033; }
+    header { background: #087f5b; color: white; padding: 20px; }
+    header h2 { margin: 0; }
+    main { max-width: 850px; margin: 25px auto; padding: 15px; }
+    .card {
+      background: white; padding: 22px; margin-bottom: 18px;
+      border-radius: 12px; box-shadow: 0 3px 15px #00000010;
+    }
+    button {
+      background: #087f5b; color: white; border: none;
+      padding: 12px 18px; border-radius: 7px; cursor: pointer;
+    }
+    a { color: #087f5b; text-decoration: none; }
+    #message { color: #b91c1c; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h2>Service Connect</h2>
+  <p>Customer Dashboard</p>
+</header>
+
+<main>
+  <div class="card">
+    <h2>Welcome!</h2>
+    <p id="customerName">Loading your account...</p>
+  </div>
+
+  <div class="card">
+    <h3>Find a Service</h3>
+    <p>Connect with trusted professionals for your needs.</p>
+    <a href="index.html">Browse Services</a>
+  </div>
+
+  <div class="card">
+    <h3>My Bookings</h3>
+    <p>Your service requests and booking history will appear here.</p>
+    <p>Coming soon.</p>
+  </div>
+
+  <div class="card">
+    <h3>My Account</h3>
+    <p>Manage your account and personal information.</p>
+    <button id="logoutButton">Logout</button>
+    <p id="message"></p>
+  </div>
+</main>
+
+<script type="module">
+  import { supabase } from './supabase.js';
+
+  const { data: { user }, error } = await supabase.auth.getUser();
+
+  if (error || !user) {
+    window.location.href = 'auth.html';
+  } else {
+    const name = user.user_metadata?.full_name || user.email;
+    document.getElementById('customerName').textContent =
+      'Welcome, ' + name;
+  }
+
+  document.getElementById('logoutButton').onclick = async () => {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      document.getElementById('message').textContent = error.message;
+    } else {
+      window.location.href = 'auth.html';
+    }
+  };
+</script>
+
+</body>
+</html>
