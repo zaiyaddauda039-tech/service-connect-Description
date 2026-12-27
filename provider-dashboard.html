@@ -145,7 +145,32 @@ textarea {
       categorySelect.appendChild(option);
     });
   }
+// Load existing business profile
+const { data: profile, error: loadError } = await supabase
+  .from('providers')
+  .select('*')
+  .eq('user_id', user.id)
+  .maybeSingle();
 
+if (loadError) {
+  document.getElementById('profileMessage').textContent =
+    loadError.message;
+} else if (profile) {
+  document.getElementById('businessName').value =
+    profile.business_name || '';
+
+  document.getElementById('category').value =
+    profile.category_id || '';
+
+  document.getElementById('description').value =
+    profile.description || '';
+
+  document.getElementById('experience').value =
+    profile.experience_year || 0;
+
+  document.getElementById('location').value =
+    profile.location || '';
+}
   // Save business profile
   document.getElementById('businessForm').onsubmit =
     async (event) => {
