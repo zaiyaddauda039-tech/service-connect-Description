@@ -199,8 +199,13 @@
     } else {
       message.textContent = 'Login successful!';
 
-      window.location.href =
-        'https://zaiyaddauda039-tech.github.io/service-connect-Description/';
+      const role = data.user.user_metadata?.role;
+
+if (role === 'customer') {
+  window.location.href = 'customer-dashboard.html';
+} else {
+  window.location.href = 'index.html';
+}
     }
   };
 </script>
