@@ -56,6 +56,97 @@
   </div>
 
   <button id="logoutButton">Logout</button>
+<script type="module">
+  import { supabase } from './supabase.js';
 
+  const message = document.getElementById('message');
+  const applications = document.getElementById('applications');
+
+  const { data: { user }, error } =
+    await supabase.auth.getUser();
+
+  if (error || !user) {
+    window.location.href = 'auth.html';
+  } else {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('is_admin, full_name')
+      .eq('id', user.id)
+      .single();
+
+    if (!profile || !profile.is_admin) {
+      document.body.innerHTML =
+        '<h2>Access denied. Administrators only.</h2>';
+    } else {
+      document.getElementById('adminName').textContent =
+        'Welcome, ' + profile.full_name;
+
+      loadApplications();
+    }
+  }
+
+  async function loadApplications() {
+    const { data, error } = await supabase
+      .from('providers')
+      .select('*')
+      .eq('verified', false);
+
+    if (error) {
+      message.textContent = error.message;
+      return;
+    }
+
+    applications.innerHTML = '';
+
+    if (!data || data.length === 0) {
+      message.textContent = 'No pending applications.';
+      return;
+    }
+
+    message.textContent = 'Pending applications: ' + data.length;
+
+    data.forEach(provider => {
+      const card = document.createElement('div');
+      card.className = 'card';
+
+      const name = document.createElement('h3');
+      name.textContent = provider.business_name;
+
+      const description = document.createElement('p');
+      description.textContent = provider.description;
+
+      const location = document.createElement('p');
+      location.textContent = 'Location: ' + provider.location;
+
+      const approve = document.createElement('button');
+      approve.textContent = 'Approve';
+      approve.style.background = 'green';
+      approve.style.color = 'white';
+
+      approve.onclick = async () => {
+        const { error } = await supabase
+          .from('providers')
+          .update({ verified: true })
+          .eq('id', provider.id);
+
+        if (error) {
+          message.textContent = error.message;
+        } else {
+          message.textContent = 'Provider approved!';
+          loadApplications();
+        }
+      };
+
+      card.append(name, description, location, approve);
+      applications.appendChild(card);
+    });
+  }
+
+  document.getElementById('logoutButton').onclick =
+    async () => {
+      await supabase.auth.signOut();
+      window.location.href = 'auth.html';
+    };
+        </script>
 </body>
 </html>
