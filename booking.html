@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Book a Service | Service Connect</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      padding: 20px;
+      margin: 0;
+    }
+
+    .container {
+      max-width: 500px;
+      margin: 30px auto;
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    h1 {
+      color: #123b63;
+    }
+
+    input, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 7px;
+      font-size: 15px;
+    }
+
+    textarea {
+      min-height: 100px;
+    }
+
+    button {
+      width: 100%;
+      padding: 13px;
+      background: #123b63;
+      color: white;
+      border: none;
+      border-radius: 7px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <h1>Book a Service</h1>
+    <p>Tell us what service you need.</p>
+
+    <form id="bookingForm">
+
+      <textarea
+        id="description"
+        placeholder="Describe the service you need"
+        required></textarea>
+
+      <input
+        type="text"
+        id="location"
+        placeholder="Your service location"
+        required>
+
+      <label for="bookingDate">Preferred Booking Date</label>
+
+      <input
+        type="date"
+        id="bookingDate"
+        required>
+
+      <button type="submit">Submit Booking</button>
+
+      <p id="bookingMessage"></p>
+
+    </form>
+  </div>
+
+</body>
+</html>
