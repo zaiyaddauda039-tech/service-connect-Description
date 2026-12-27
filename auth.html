@@ -178,7 +178,7 @@
     }
   };
 
-  document.getElementById('loginButton').onclick = async () => {
+    document.getElementById('loginButton').onclick = async () => {
     const email = document.getElementById('loginEmail').value.trim();
     const password = document.getElementById('loginPassword').value;
 
@@ -195,12 +195,13 @@
     });
 
     if (error) {
-  message.textContent = error.message;
-} else {
-  message.textContent = 'Login successful!';
+      message.textContent = error.message;
+    } else {
+      message.textContent = 'Login successful!';
 
-  window.location.href =
-  'https://zaiyaddauda039-tech.github.io/service-connect-Description/';
+      window.location.href =
+        'https://zaiyaddauda039-tech.github.io/service-connect-Description/';
+    }
   };
 </script>
 
