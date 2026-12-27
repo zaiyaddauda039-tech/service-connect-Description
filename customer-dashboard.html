@@ -42,9 +42,17 @@
   </div>
 
   <div class="card">
-    <h3>My Bookings</h3>
-    <p>Your service requests and booking history will appear here.</p>
-    <p>Coming soon.</p>
+  <h3>My Bookings</h3>
+
+  <p>View and track your service requests.</p>
+
+  <a href="booking.html">
+    <button type="button">Book a Service</button>
+  </a>
+
+  <div id="myBookings">
+    Loading your bookings...
+  </div>
   </div>
 
   <div class="card">
@@ -58,25 +66,79 @@
 <script type="module">
   import { supabase } from './supabase.js';
 
-  const { data: { user }, error } = await supabase.auth.getUser();
+  const { data: { user }, error } =
+    await supabase.auth.getUser();
 
   if (error || !user) {
     window.location.href = 'auth.html';
   } else {
     const name = user.user_metadata?.full_name || user.email;
+
     document.getElementById('customerName').textContent =
       'Welcome, ' + name;
+
+    // Load customer bookings
+    async function loadBookings() {
+      const bookingList = document.getElementById('myBookings');
+
+      const { data, error } = await supabase
+        .from('bookings')
+        .select('*')
+        .eq('customer_id', user.id)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        bookingList.textContent = error.message;
+        return;
+      }
+
+      bookingList.innerHTML = '';
+
+      if (!data || data.length === 0) {
+        bookingList.textContent = 'You have no bookings yet.';
+        return;
+      }
+
+      data.forEach(booking => {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        const description = document.createElement('p');
+        description.textContent =
+          'Service: ' + booking.service_description;
+
+        const location = document.createElement('p');
+        location.textContent =
+          'Location: ' + booking.service_location;
+
+        const date = document.createElement('p');
+        date.textContent =
+          'Booking date: ' + booking.booking_date;
+
+        const status = document.createElement('p');
+        status.textContent =
+          'Status: ' + booking.status;
+
+        card.append(description, location, date, status);
+        bookingList.appendChild(card);
+      });
+    }
+
+    await loadBookings();
   }
 
-  document.getElementById('logoutButton').onclick = async () => {
-    const { error } = await supabase.auth.signOut();
+  // Logout
+  document.getElementById('logoutButton').onclick =
+    async () => {
+      const { error } = await supabase.auth.signOut();
 
-    if (error) {
-      document.getElementById('message').textContent = error.message;
-    } else {
-      window.location.href = 'auth.html';
-    }
-  };
+      if (error) {
+        document.getElementById('message').textContent =
+          error.message;
+      } else {
+        window.location.href = 'auth.html';
+      }
+    };
 </script>
 
 </body>
