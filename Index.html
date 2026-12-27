@@ -56,5 +56,13 @@
   <p>Connecting customers with trusted professionals.</p>
 </footer>
 
+<script type="module">
+  import { supabase } from './supabase.js';
+
+  window.supabase = supabase;
+
+  console.log('Service Connect connected to Supabase!');
+</script>
+
 </body>
 </html>
