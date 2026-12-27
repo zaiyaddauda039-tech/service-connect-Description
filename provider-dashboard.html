@@ -47,6 +47,18 @@
     #message {
       color: #b91c1c;
     }
+    input, select, textarea {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0;
+  border: 1px solid #ccc;
+  border-radius: 7px;
+  font-size: 15px;
+}
+
+textarea {
+  min-height: 100px;
+}
   </style>
 </head>
 <body>
@@ -62,11 +74,28 @@
     <p id="providerName">Loading your account...</p>
   </div>
 
-  <div class="card">
-    <h3>My Business Profile</h3>
-    <p>Register your business and offer your services.</p>
-    <p>Business profile setup coming next.</p>
-  </div>
+  <h3>My Business Profile</h3>
+
+<form id="businessForm">
+  <input id="businessName" type="text"
+    placeholder="Business Name" required>
+
+  <select id="category" required>
+    <option value="">Select Service Category</option>
+  </select>
+
+  <textarea id="description"
+    placeholder="Describe your services" required></textarea>
+
+  <input id="experience" type="number"
+    placeholder="Years of Experience" min="0" required>
+
+  <input id="location" type="text"
+    placeholder="Business Location" required>
+
+  <button type="submit">Save Business Profile</button>
+  <p id="profileMessage"></p>
+</form>
 
   <div class="card">
     <h3>Verification Status</h3>
@@ -85,6 +114,7 @@
   </div>
 </main>
 
+
 <script type="module">
   import { supabase } from './supabase.js';
 
@@ -98,6 +128,52 @@
       'Welcome, ' + (user.user_metadata?.full_name || user.email);
   }
 
+  // Load service categories
+  const { data: categoryData, error: categoryError } =
+    await supabase.from('service_categories').select('id, name');
+
+  if (categoryError) {
+    document.getElementById('profileMessage').textContent =
+      categoryError.message;
+  } else {
+    const categorySelect = document.getElementById('category');
+
+    categoryData.forEach(category => {
+      const option = document.createElement('option');
+      option.value = category.id;
+      option.textContent = category.name;
+      categorySelect.appendChild(option);
+    });
+  }
+
+  // Save business profile
+  document.getElementById('businessForm').onsubmit =
+    async (event) => {
+      event.preventDefault();
+
+      const { data: { user } } = await supabase.auth.getUser();
+
+      if (!user) {
+        window.location.href = 'auth.html';
+        return;
+      }
+
+      const { error } = await supabase
+        .from('providers')
+        .upsert({
+          user_id: user.id,
+          business_name: document.getElementById('businessName').value,
+          category_id: document.getElementById('category').value,
+          description: document.getElementById('description').value,
+          experience_year: Number(document.getElementById('experience').value),
+          location: document.getElementById('location').value
+        }, { onConflict: 'user_id' });
+
+      document.getElementById('profileMessage').textContent =
+        error ? error.message : 'Business profile saved successfully!';
+    };
+
+  // Logout
   document.getElementById('logoutButton').onclick =
     async () => {
       const { error } = await supabase.auth.signOut();
@@ -110,6 +186,7 @@
       }
     };
 </script>
+  
 
 </body>
 </html>
