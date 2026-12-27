@@ -1,0 +1,115 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Provider Dashboard | Service Connect</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #f1f5f9;
+      color: #172033;
+    }
+
+    header {
+      background: #087f5b;
+      color: white;
+      padding: 20px;
+    }
+
+    main {
+      max-width: 850px;
+      margin: 25px auto;
+      padding: 15px;
+    }
+
+    .card {
+      background: white;
+      padding: 22px;
+      margin-bottom: 18px;
+      border-radius: 12px;
+    }
+
+    button {
+      background: #087f5b;
+      color: white;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 7px;
+    }
+
+    #message {
+      color: #b91c1c;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h2>Service Connect</h2>
+  <p>Provider Dashboard</p>
+</header>
+
+<main>
+  <div class="card">
+    <h2>Welcome, Provider!</h2>
+    <p id="providerName">Loading your account...</p>
+  </div>
+
+  <div class="card">
+    <h3>My Business Profile</h3>
+    <p>Register your business and offer your services.</p>
+    <p>Business profile setup coming next.</p>
+  </div>
+
+  <div class="card">
+    <h3>Verification Status</h3>
+    <p>Pending registration and administrator approval.</p>
+  </div>
+
+  <div class="card">
+    <h3>Customer Requests</h3>
+    <p>Your customer service requests will appear here.</p>
+  </div>
+
+  <div class="card">
+    <h3>Account</h3>
+    <button id="logoutButton">Logout</button>
+    <p id="message"></p>
+  </div>
+</main>
+
+<script type="module">
+  import { supabase } from './supabase.js';
+
+  const { data: { user }, error } =
+    await supabase.auth.getUser();
+
+  if (error || !user) {
+    window.location.href = 'auth.html';
+  } else {
+    document.getElementById('providerName').textContent =
+      'Welcome, ' + (user.user_metadata?.full_name || user.email);
+  }
+
+  document.getElementById('logoutButton').onclick =
+    async () => {
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+        document.getElementById('message').textContent =
+          error.message;
+      } else {
+        window.location.href = 'auth.html';
+      }
+    };
+</script>
+
+</body>
+</html>
