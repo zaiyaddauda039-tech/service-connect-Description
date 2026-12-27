@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | Service Connect</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1 {
+      color: #123b63;
+    }
+
+    .card {
+      background: white;
+      padding: 18px;
+      margin: 15px 0;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    button {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      margin: 5px;
+    }
+
+    #logoutButton {
+      background: #123b63;
+      color: white;
+    }
+
+    #applications {
+      margin-top: 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Service Connect Admin</h1>
+  <p id="adminName">Checking administrator access...</p>
+
+  <div class="card">
+    <h2>Provider Applications</h2>
+    <p id="message">Loading applications...</p>
+    <div id="applications"></div>
+  </div>
+
+  <button id="logoutButton">Logout</button>
+
+</body>
+</html>
