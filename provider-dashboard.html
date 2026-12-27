@@ -161,8 +161,10 @@ textarea {
       const { error } = await supabase
         .from('providers')
         .upsert({
-          user_id: user.id,
-          business_name: document.getElementById('businessName').value,
+  id: user.id,
+  user_id: user.id,
+  business_name: document.getElementById('businessName').value,
+          
           category_id: document.getElementById('category').value,
           description: document.getElementById('description').value,
           experience_year: Number(document.getElementById('experience').value),
