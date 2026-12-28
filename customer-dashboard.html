@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,238 +6,105 @@
 <title>Customer Dashboard | Service Connect</title>
 
 <style>
-* {
-  box-sizing: border-box;
-  font-family: Arial, sans-serif;
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f4f7fc;color:#172554}
+.layout{display:flex;min-height:100vh}
+.sidebar{
+ width:245px;background:#071a38;color:white;padding:28px 18px;
+ position:fixed;height:100vh
 }
-
-body {
-  margin: 0;
-  background: #f4f7fc;
-  color: #172554;
+.logo{font-size:22px;font-weight:bold;color:#60a5fa;margin-bottom:45px}
+.sidebar p{color:#94a3b8;font-size:12px;margin:25px 12px 12px}
+.sidebar a,.sidebar button{
+ display:block;width:100%;padding:14px;margin:7px 0;
+ color:#dbeafe;text-decoration:none;background:transparent;
+ border:none;border-radius:8px;text-align:left;font-size:14px;cursor:pointer
 }
-
-.layout {
-  display: flex;
-  min-height: 100vh;
+.sidebar a:hover,.sidebar button:hover{background:#1e3a5f;color:white}
+.content{width:calc(100% - 245px);margin-left:245px;padding:30px}
+.topbar{
+ display:flex;justify-content:space-between;align-items:center;
+ flex-wrap:wrap;gap:15px;margin-bottom:30px
 }
-
-.sidebar {
-  width: 245px;
-  background: #071a38;
-  color: white;
-  padding: 28px 18px;
-  position: fixed;
-  height: 100vh;
+.topbar h2{margin:0}
+.topbar span{color:#64748b}
+.welcome{
+ background:linear-gradient(120deg,#123b78,#2563eb);
+ padding:35px;border-radius:16px;color:white;margin-bottom:25px
 }
-
-.logo {
-  font-size: 22px;
-  font-weight: bold;
-  color: #60a5fa;
-  margin-bottom: 45px;
+.welcome h1{margin-top:0;font-size:27px}
+.welcome p{color:#dbeafe;line-height:1.6}
+.button{
+ display:inline-block;background:white;color:#1d4ed8;padding:13px 20px;
+ text-decoration:none;border-radius:8px;font-weight:bold;border:none;cursor:pointer
 }
-
-.sidebar p {
-  color: #94a3b8;
-  font-size: 12px;
-  margin: 25px 12px 12px;
+.stats{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+ gap:18px;margin-bottom:25px
 }
-
-.sidebar a, .sidebar button {
-  display: block;
-  width: 100%;
-  padding: 14px;
-  margin: 7px 0;
-  color: #dbeafe;
-  text-decoration: none;
-  background: transparent;
-  border: none;
-  border-radius: 8px;
-  text-align: left;
-  font-size: 14px;
-  cursor: pointer;
+.stat-card,.card{
+ background:white;padding:23px;border-radius:13px;
+ box-shadow:0 4px 18px #0f172a0b
 }
-
-.sidebar a:hover, .sidebar button:hover {
-  background: #1e3a5f;
-  color: white;
+.stat-card p{color:#64748b;margin-bottom:8px}
+.stat-card h2{margin:0;font-size:27px;color:#1d4ed8}
+.card{margin-bottom:22px}
+.card h3{margin-top:0}
+.card p{color:#64748b;line-height:1.6}
+.booking-card{
+ border:1px solid #e2e8f0;padding:17px;border-radius:10px;margin-top:13px
 }
-
-.content {
-  width: calc(100% - 245px);
-  margin-left: 245px;
-  padding: 30px;
+.booking-card p{margin:7px 0}
+.status{
+ display:inline-block;background:#eff6ff;color:#1d4ed8;padding:6px 12px;
+ border-radius:20px;font-size:12px;font-weight:bold
 }
-
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 15px;
-  margin-bottom: 30px;
+.status.accepted{background:#dcfce7;color:#15803d}
+.status.completed{background:#dbeafe;color:#1d4ed8}
+.status.rejected{background:#fee2e2;color:#b91c1c}
+#message{color:#b91c1c}
+.action-button{
+ display:inline-block;margin-top:12px;padding:10px 15px;
+ background:#2563eb;color:white;border:0;border-radius:7px;cursor:pointer
 }
-
-.topbar h2 {
-  margin: 0;
+.review-button{background:#0f766e}
+.message-panel{
+ display:none;margin-top:15px;padding:15px;
+ background:#f1f5f9;border-radius:10px
 }
-
-.topbar span {
-  color: #64748b;
+.message-list{
+ max-height:300px;overflow-y:auto;margin-bottom:12px
 }
-
-.welcome {
-  background: linear-gradient(120deg, #123b78, #2563eb);
-  padding: 35px;
-  border-radius: 16px;
-  color: white;
-  margin-bottom: 25px;
+.message-item{
+ background:white;padding:10px;border-radius:8px;margin:8px 0;
+ overflow-wrap:anywhere
 }
-
-.welcome h1 {
-  margin-top: 0;
-  font-size: 27px;
+.message-item.mine{background:#dbeafe;margin-left:20px}
+.message-item.theirs{margin-right:20px}
+.message-item small{
+ display:block;color:#64748b;margin-top:6px
 }
-
-.welcome p {
-  color: #dbeafe;
-  line-height: 1.6;
+.message-input{
+ width:100%;padding:12px;border:1px solid #cbd5e1;
+ border-radius:7px;margin-bottom:8px
 }
-
-.button {
-  display: inline-block;
-  background: white;
-  color: #1d4ed8;
-  padding: 13px 20px;
-  text-decoration: none;
-  border-radius: 8px;
-  font-weight: bold;
-  border: none;
-  cursor: pointer;
+.message-send{
+ background:#1674df;color:white;padding:11px 18px;
+ border:0;border-radius:7px;cursor:pointer
 }
+.message-error{color:#b91c1c}
+footer{text-align:center;padding:20px;color:#94a3b8;font-size:13px}
 
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 18px;
-  margin-bottom: 25px;
-}
-
-.stat-card, .card {
-  background: white;
-  padding: 23px;
-  border-radius: 13px;
-  box-shadow: 0 4px 18px #0f172a0b;
-}
-
-.stat-card p {
-  color: #64748b;
-  margin-bottom: 8px;
-}
-
-.stat-card h2 {
-  margin: 0;
-  font-size: 27px;
-  color: #1d4ed8;
-}
-
-.card {
-  margin-bottom: 22px;
-}
-
-.card h3 {
-  margin-top: 0;
-}
-
-.card p {
-  color: #64748b;
-  line-height: 1.6;
-}
-
-.booking-card {
-  border: 1px solid #e2e8f0;
-  padding: 17px;
-  border-radius: 10px;
-  margin-top: 13px;
-}
-
-.booking-card p {
-  margin: 7px 0;
-}
-
-.status {
-  display: inline-block;
-  background: #eff6ff;
-  color: #1d4ed8;
-  padding: 6px 12px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: bold;
-}
-
-.status.accepted {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.status.completed {
-  background: #dbeafe;
-  color: #1d4ed8;
-}
-
-.status.rejected {
-  background: #fee2e2;
-  color: #b91c1c;
-}
-
-#message {
-  color: #b91c1c;
-}
-
-footer {
-  text-align: center;
-  padding: 20px;
-  color: #94a3b8;
-  font-size: 13px;
-}
-
-@media(max-width: 700px) {
-  .layout {
-    display: block;
-  }
-
-  .sidebar {
-    position: relative;
-    width: 100%;
-    height: auto;
-    padding: 15px;
-  }
-
-  .logo {
-    margin-bottom: 12px;
-  }
-
-  .sidebar p {
-    display: none;
-  }
-
-  .sidebar a, .sidebar button {
-    display: inline-block;
-    width: auto;
-    padding: 10px;
-    margin: 3px;
-  }
-
-  .content {
-    width: 100%;
-    margin-left: 0;
-    padding: 17px;
-  }
-
-  .welcome {
-    padding: 25px;
-  }
+@media(max-width:700px){
+ .layout{display:block}
+ .sidebar{position:relative;width:100%;height:auto;padding:15px}
+ .logo{margin-bottom:12px}
+ .sidebar p{display:none}
+ .sidebar a,.sidebar button{
+  display:inline-block;width:auto;padding:10px;margin:3px
+ }
+ .content{width:100%;margin-left:0;padding:17px}
+ .welcome{padding:25px}
 }
 </style>
 </head>
@@ -248,260 +114,360 @@ footer {
 <div class="layout">
 
 <aside class="sidebar">
-  <div class="logo">Service Connect</div>
+ <div class="logo">Service Connect</div>
 
-  <p>MAIN MENU</p>
-  <a href="customer-dashboard.html">▣ Dashboard</a>
-  <a href="browse-services.html">⌕ Browse Services</a>
-  <a href="booking.html">＋ Book a Service</a>
-  <a href="#myBookings">▤ My Bookings</a>
+ <p>MAIN MENU</p>
+ <a href="customer-dashboard.html">▣ Dashboard</a>
+ <a href="browse-services.html">⌕ Browse Services</a>
+ <a href="booking.html">＋ Book a Service</a>
+ <a href="#myBookings">▤ My Bookings</a>
 
-  <p>ACCOUNT</p>
-  <button id="logoutButton">↪ Logout</button>
+ <p>ACCOUNT</p>
+ <button id="logoutButton">↪️ Logout</button>
 </aside>
 
 <main class="content">
 
-  <div class="topbar">
-    <h2>Customer Dashboard</h2>
-    <span>Service Connect Account</span>
+ <div class="topbar">
+  <h2>Customer Dashboard</h2>
+  <span>Service Connect Account</span>
+ </div>
+
+ <section class="welcome">
+  <h1 id="customerName">Welcome!</h1>
+  <p>
+   Manage your service requests, discover professionals
+   and track your bookings from one place.
+  </p>
+  <a href="browse-services.html" class="button">Explore Services →</a>
+ </section>
+
+ <section class="stats">
+  <div class="stat-card">
+   <p>Total Bookings</p>
+   <h2 id="totalBookings">0</h2>
   </div>
+  <div class="stat-card">
+   <p>Pending</p>
+   <h2 id="pendingBookings">0</h2>
+  </div>
+  <div class="stat-card">
+   <p>Completed</p>
+   <h2 id="completedBookings">0</h2>
+  </div>
+ </section>
 
-  <section class="welcome">
-    <h1 id="customerName">Welcome!</h1>
-    <p>
-      Manage your service requests, discover professionals
-      and track your bookings from one place.
-    </p>
-    <a href="browse-services.html" class="button">
-      Explore Services →
-    </a>
-  </section>
+ <section class="card" id="myBookings">
+  <h3>My Bookings</h3>
+  <p>View your service requests and communicate with providers.</p>
 
-  <section class="stats">
-    <div class="stat-card">
-      <p>Total Bookings</p>
-      <h2 id="totalBookings">0</h2>
-    </div>
+  <a href="booking.html" class="button"
+     style="background:#2563eb;color:white">
+   + Book a Service
+  </a>
 
-    <div class="stat-card">
-      <p>Pending</p>
-      <h2 id="pendingBookings">0</h2>
-    </div>
+  <div id="bookingMessage">Loading your bookings...</div>
+  <div id="bookingList"></div>
+ </section>
 
-    <div class="stat-card">
-      <p>Completed</p>
-      <h2 id="completedBookings">0</h2>
-    </div>
-  </section>
+ <section class="card">
+  <h3>Need a Service?</h3>
+  <p>Find skilled professionals and request the service you need.</p>
+  <a href="browse-services.html" class="button"
+     style="background:#2563eb;color:white">
+   Browse Professionals
+  </a>
+ </section>
 
-  <section class="card" id="myBookings">
-    <h3>My Bookings</h3>
-    <p>View and track your service requests.</p>
+ <section class="card">
+  <h3>My Account</h3>
+  <p>Manage your Service Connect account.</p>
+  <p id="message"></p>
+  <button id="accountLogout" class="button"
+     style="background:#dc2626;color:white">
+   Logout
+  </button>
+ </section>
 
-    <a href="booking.html" class="button"
-       style="background:#2563eb;color:white;">
-      + Book a Service
-    </a>
-
-    <div id="bookingMessage">Loading your bookings...</div>
-
-    <div id="bookingList"></div>
-  </section>
-
-  <section class="card">
-    <h3>Need a Service?</h3>
-    <p>
-      Find skilled professionals and request the service
-      you need.
-    </p>
-    <a href="browse-services.html" class="button"
-       style="background:#2563eb;color:white;">
-      Browse Professionals
-    </a>
-  </section>
-
-  <section class="card">
-    <h3>My Account</h3>
-    <p>Manage your Service Connect account.</p>
-    <p id="message"></p>
-    <button id="accountLogout" class="button"
-      style="background:#dc2626;color:white;">
-      Logout
-    </button>
-  </section>
-
-  <footer>
-    © 2026 Service Connect. All rights reserved.
-  </footer>
+ <footer>© 2026 Service Connect. All rights reserved.</footer>
 
 </main>
 </div>
+
 <script type="module">
 import { supabase } from './supabase.js';
 
-const { data: { user }, error } =
-  await supabase.auth.getUser();
+const {data:{user},error:authError} =
+ await supabase.auth.getUser();
 
-if (error || !user) {
-  window.location.href = 'auth.html';
-} else {
+if(authError || !user){
+ window.location.href = 'auth.html';
+}else{
 
-  const name =
-    user.user_metadata?.full_name || user.email;
+ const name = user.user_metadata?.full_name || user.email;
 
-  document.getElementById('customerName').textContent =
-    'Welcome, ' + name;
+ document.getElementById('customerName').textContent =
+  'Welcome, ' + name;
 
-  async function loadBookings() {
+ async function loadBookings(){
 
-    const bookingList =
-      document.getElementById('bookingList');
+  const bookingList = document.getElementById('bookingList');
+  const bookingMessage = document.getElementById('bookingMessage');
 
-    const bookingMessage =
-      document.getElementById('bookingMessage');
+  bookingMessage.textContent = 'Loading your bookings...';
 
-    bookingMessage.textContent = 'Loading your bookings...';
+  const {data,error} = await supabase
+   .from('bookings')
+   .select('*')
+   .eq('customer_id',user.id)
+   .order('created_at',{ascending:false});
 
-    const { data, error } = await supabase
-      .from('bookings')
-      .select('*')
-      .eq('customer_id', user.id)
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      bookingMessage.textContent = error.message;
-      return;
-    }
-
-    bookingList.innerHTML = '';
-    bookingMessage.textContent = '';
-
-    const bookings = data || [];
-
-    document.getElementById('totalBookings').textContent =
-      bookings.length;
-
-    document.getElementById('pendingBookings').textContent =
-      bookings.filter(b => b.status === 'pending').length;
-
-    document.getElementById('completedBookings').textContent =
-      bookings.filter(b => b.status === 'completed').length;
-
-    if (bookings.length === 0) {
-      bookingMessage.textContent =
-        'You have no bookings yet. Book your first service today!';
-      return;
-    }
-
-    bookings.forEach(booking => {
-
-      const card = document.createElement('div');
-      card.className = 'booking-card';
-
-      const description = document.createElement('p');
-      description.textContent =
-        'Service: ' + booking.service_description;
-
-      const location = document.createElement('p');
-      location.textContent =
-        'Location: ' + booking.service_location;
-
-      const date = document.createElement('p');
-      date.textContent =
-        'Booking date: ' + booking.booking_date;
-
-      const status = document.createElement('span');
-      status.className =
-        'status ' + booking.status;
-      status.textContent =
-        'Status: ' + booking.status;
-
-      card.append(description, location, date, status);
-
-      // Show review button only for completed bookings
-      if (booking.status === 'completed') {
-
-        const reviewButton = document.createElement('button');
-
-        reviewButton.textContent = 'Leave a Review';
-
-        reviewButton.style.cssText =
-          'display:block;margin-top:15px;padding:10px 15px;background:#2563eb;color:white;border:0;border-radius:7px;cursor:pointer;';
-
-        reviewButton.onclick = async () => {
-
-          const ratingInput = prompt(
-            'Rate this provider from 1 to 5 stars:'
-          );
-
-          if (ratingInput === null) return;
-
-          const rating = Number(ratingInput);
-
-          if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-            alert('Please enter a rating from 1 to 5.');
-            return;
-          }
-
-          const comment = prompt(
-            'Write your review about this provider:'
-          );
-
-          if (comment === null || !comment.trim()) {
-            alert('Please enter your review.');
-            return;
-          }
-
-          reviewButton.disabled = true;
-          reviewButton.textContent = 'Submitting...';
-
-          const { error } = await supabase
-            .from('reviews')
-           .insert({
-  customer_id: user.id,
-  provider_id: booking.provider_id,
-  booking_id: booking.id,
-  rating: rating,
-  comment: comment.trim()
-});
-
-          if (error) {
-            alert('Could not submit review: ' + error.message);
-            reviewButton.disabled = false;
-            reviewButton.textContent = 'Leave a Review';
-          } else {
-            alert('Your review was submitted successfully!');
-            reviewButton.textContent = 'Review Submitted';
-          }
-        };
-
-        card.appendChild(reviewButton);
-      }
-
-      bookingList.appendChild(card);
-    });
+  if(error){
+   bookingMessage.textContent = error.message;
+   return;
   }
 
-  await loadBookings();
+  bookingList.innerHTML = '';
+  bookingMessage.textContent = '';
+
+  const bookings = data || [];
+
+  document.getElementById('totalBookings').textContent =
+   bookings.length;
+
+  document.getElementById('pendingBookings').textContent =
+   bookings.filter(b=>b.status==='pending').length;
+
+  document.getElementById('completedBookings').textContent =
+   bookings.filter(b=>b.status==='completed').length;
+
+  if(bookings.length===0){
+   bookingMessage.textContent =
+    'You have no bookings yet. Book your first service today!';
+   return;
+  }
+
+  bookings.forEach(booking=>{
+
+   const card = document.createElement('div');
+   card.className = 'booking-card';
+
+   const description = document.createElement('p');
+   description.textContent = 'Service: ' + booking.service_description;
+
+   const location = document.createElement('p');
+   location.textContent = 'Location: ' + booking.service_location;
+
+   const date = document.createElement('p');
+   date.textContent = 'Booking date: ' + booking.booking_date;
+
+   const status = document.createElement('span');
+   status.className = 'status ' + booking.status;
+   status.textContent = 'Status: ' + booking.status;
+
+   card.append(description,location,date,status);
+
+   // Customer-provider messaging
+   const messageButton = document.createElement('button');
+   messageButton.className = 'action-button';
+   messageButton.textContent = 'Message Provider';
+
+   const panel = document.createElement('div');
+   panel.className = 'message-panel';
+
+   const title = document.createElement('h4');
+   title.textContent = 'Conversation with Provider';
+
+   const messageList = document.createElement('div');
+   messageList.className = 'message-list';
+
+   const messageStatus = document.createElement('p');
+
+   const input = document.createElement('textarea');
+   input.className = 'message-input';
+   input.rows = 3;
+   input.maxLength = 2000;
+   input.placeholder = 'Write your message...';
+
+   const sendButton = document.createElement('button');
+   sendButton.className = 'message-send';
+   sendButton.textContent = 'Send Message';
+
+   panel.append(title,messageList,messageStatus,input,sendButton);
+
+   let conversationLoaded = false;
+
+   async function loadMessages(){
+
+    messageStatus.textContent = 'Loading messages...';
+
+    const {data,error} = await supabase
+     .from('messages')
+     .select('id,sender_id,receiver_id,message,created_at')
+     .eq('booking_id',booking.id)
+     .order('created_at',{ascending:true});
+
+    if(error){
+     messageStatus.textContent = 'Error: ' + error.message;
+     return;
+    }
+
+    messageList.innerHTML = '';
+
+    if(!data || data.length===0){
+     messageStatus.textContent = 'No messages yet. Start the conversation.';
+    }else{
+     messageStatus.textContent = '';
+
+     data.forEach(msg=>{
+
+      const item = document.createElement('div');
+      item.className = 'message-item ' +
+       (msg.sender_id===user.id ? 'mine' : 'theirs');
+
+      const sender = document.createElement('strong');
+      sender.textContent =
+       msg.sender_id===user.id ? 'You' : 'Provider';
+
+      const content = document.createElement('p');
+      content.textContent = msg.message;
+
+      const time = document.createElement('small');
+      time.textContent = new Date(msg.created_at).toLocaleString();
+
+      item.append(sender,content,time);
+      messageList.appendChild(item);
+     });
+
+     messageList.scrollTop = messageList.scrollHeight;
+    }
+
+    conversationLoaded = true;
+   }
+
+   messageButton.onclick = async()=>{
+
+    panel.style.display =
+     panel.style.display==='block' ? 'none' : 'block';
+
+    if(panel.style.display==='block' && !conversationLoaded){
+     await loadMessages();
+    }
+   };
+
+   sendButton.onclick = async()=>{
+
+    const text = input.value.trim();
+
+    if(!text){
+     messageStatus.textContent = 'Please enter a message.';
+     return;
+    }
+
+    sendButton.disabled = true;
+    sendButton.textContent = 'Sending...';
+
+    const {error} = await supabase
+     .from('messages')
+     .insert({
+      booking_id:booking.id,
+      sender_id:user.id,
+      receiver_id:booking.provider_id,
+      message:text
+     });
+
+    sendButton.disabled = false;
+    sendButton.textContent = 'Send Message';
+
+    if(error){
+     messageStatus.textContent =
+      'Could not send message: ' + error.message;
+     return;
+    }
+
+    input.value = '';
+    await loadMessages();
+   };
+
+   card.append(messageButton,panel);
+
+   // Customer review feature
+   if(booking.status==='completed'){
+
+    const reviewButton = document.createElement('button');
+    reviewButton.className = 'action-button review-button';
+    reviewButton.textContent = 'Leave a Review';
+
+    reviewButton.onclick = async()=>{
+
+     const ratingInput = prompt(
+      'Rate this provider from 1 to 5 stars:'
+     );
+
+     if(ratingInput===null) return;
+
+     const rating = Number(ratingInput);
+
+     if(!Number.isInteger(rating)||rating<1||rating>5){
+      alert('Please enter a rating from 1 to 5.');
+      return;
+     }
+
+     const comment = prompt('Write your review about this provider:');
+
+     if(comment===null||!comment.trim()){
+      alert('Please enter your review.');
+      return;
+     }
+
+     reviewButton.disabled = true;
+     reviewButton.textContent = 'Submitting...';
+
+     const {error} = await supabase
+      .from('reviews')
+      .insert({
+       customer_id:user.id,
+       provider_id:booking.provider_id,
+       booking_id:booking.id,
+       rating:rating,
+       comment:comment.trim()
+      });
+
+     if(error){
+      alert('Could not submit review: ' + error.message);
+      reviewButton.disabled = false;
+      reviewButton.textContent = 'Leave a Review';
+     }else{
+      alert('Your review was submitted successfully!');
+      reviewButton.textContent = 'Review Submitted';
+     }
+    };
+
+    card.appendChild(reviewButton);
+   }
+
+   bookingList.appendChild(card);
+  });
+ }
+
+ await loadBookings();
 }
 
-async function logout() {
-  const { error } = await supabase.auth.signOut();
+async function logout(){
 
-  if (error) {
-    document.getElementById('message').textContent =
-      error.message;
-  } else {
-    window.location.href = 'auth.html';
-  }
+ const {error} = await supabase.auth.signOut();
+
+ if(error){
+  document.getElementById('message').textContent = error.message;
+ }else{
+  window.location.href = 'auth.html';
+ }
 }
 
 document.getElementById('logoutButton').onclick = logout;
 document.getElementById('accountLogout').onclick = logout;
 
 </script>
-
 
 </body>
 </html>
