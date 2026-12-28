@@ -206,7 +206,57 @@ if (loadError) {
       document.getElementById('profileMessage').textContent =
         error ? error.message : 'Business profile saved successfully!';
     };
+    // Load customer bookings
+  async function loadProviderBookings() {
+    const bookingList =
+      document.getElementById('providerBookings');
 
+    bookingList.textContent = 'Loading customer bookings...';
+
+    const { data, error } = await supabase
+      .from('bookings')
+      .select('*')
+      .eq('provider_id', user.id)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      bookingList.textContent = error.message;
+      return;
+    }
+
+    bookingList.innerHTML = '';
+
+    if (!data || data.length === 0) {
+      bookingList.textContent = 'No customer bookings yet.';
+      return;
+    }
+
+    data.forEach(booking => {
+      const card = document.createElement('div');
+      card.className = 'card';
+
+      const description = document.createElement('p');
+      description.textContent =
+        'Service: ' + booking.service_description;
+
+      const location = document.createElement('p');
+      location.textContent =
+        'Location: ' + booking.service_location;
+
+      const date = document.createElement('p');
+      date.textContent =
+        'Booking date: ' + booking.booking_date;
+
+      const status = document.createElement('p');
+      status.textContent =
+        'Status: ' + booking.status;
+
+      card.append(description, location, date, status);
+      bookingList.appendChild(card);
+    });
+  }
+
+  await loadProviderBookings();
   // Logout
   document.getElementById('logoutButton').onclick =
     async () => {
