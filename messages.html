@@ -152,7 +152,30 @@ async function loadConversations(){
     conversationList.appendChild(item);
   });
 }
+function subscribeToMessages(){
+  supabase
+    .channel('provider-messages-' + user.id)
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'messages',
+        filter: 'receiver_id=eq.' + user.id
+      },
+      async (payload) => {
+        await loadConversations();
 
+        if (
+          selectedBooking &&
+          payload.new.booking_id === selectedBooking.id
+        ) {
+          await loadMessages();
+        }
+      }
+    )
+    .subscribe();
+}
 async function openConversation(booking){
   selectedBooking=booking;
   chatTitle.textContent='Customer – '+booking.service_description;
@@ -233,6 +256,7 @@ messageForm.addEventListener('submit',async e=>{
   messageInput.value='';
   notice.textContent='Message sent successfully.';
   await loadMessages();
+  subscribeToMessages();
 });
 </script>
 
