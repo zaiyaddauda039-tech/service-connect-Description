@@ -458,12 +458,13 @@ if (error || !user) {
 
           const { error } = await supabase
             .from('reviews')
-            .insert({
-              customer_id: user.id,
-              provider_id: booking.provider_id,
-              rating: rating,
-              comment: comment.trim()
-            });
+           .insert({
+  customer_id: user.id,
+  provider_id: booking.provider_id,
+  booking_id: booking.id,
+  rating: rating,
+  comment: comment.trim()
+});
 
           if (error) {
             alert('Could not submit review: ' + error.message);
