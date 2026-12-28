@@ -271,9 +271,11 @@ const { data: { user: currentUser }, error: authError } =
 if(authError || !currentUser){
   window.location.href = 'auth.html?mode=login';
 }else{
-  document.getElementById('accountId').textContent =
-  'Logged-in Provider ID: ' + user.id;
   user = currentUser;
+
+  document.getElementById('accountId').textContent =
+    'Logged-in Provider ID: ' + user.id;
+
   await loadConversations();
   subscribeToMessages();
 }
