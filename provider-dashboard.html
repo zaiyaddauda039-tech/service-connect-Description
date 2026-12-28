@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,546 +7,158 @@
 
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#f3f6fb;
- color:#17243b;
-}
-header{
- background:#102b50;
- color:white;
- padding:20px;
- display:flex;
- justify-content:space-between;
- align-items:center;
- flex-wrap:wrap;
- gap:12px;
-}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#17243b}
+header{background:#102b50;color:white;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
 header h2{margin:0}
-header button,.btn{
- background:#1674df;
- color:white;
- border:0;
- padding:12px 18px;
- border-radius:7px;
- cursor:pointer;
+nav{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+nav a{color:white;text-decoration:none;padding:10px 13px;border-radius:6px;font-size:14px}
+nav a:hover{background:#23466f}
+button{background:#dc3545;color:white;border:0;padding:11px 16px;border-radius:7px;cursor:pointer}
+.container{max-width:1100px;margin:30px auto;padding:15px}
+.welcome{background:linear-gradient(120deg,#102b50,#1674df);color:white;padding:35px 25px;border-radius:14px;margin-bottom:25px}
+.welcome h1{margin-top:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px}
+.stat{background:white;padding:24px;border-radius:12px;box-shadow:0 3px 15px #0000000d}
+.stat p{color:#64748b;margin:0}
+.stat h2{color:#1674df;font-size:30px;margin:12px 0}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px;margin-top:25px}
+.quick a{background:white;padding:23px;border-radius:12px;text-decoration:none;color:#17243b;box-shadow:0 3px 15px #0000000d;transition:.2s}
+.quick a:hover{transform:translateY(-4px);box-shadow:0 7px 20px #00000015}
+.quick h3{color:#123d70;margin-top:0}
+.quick p{color:#64748b;font-size:14px}
+.icon{font-size:28px}
+footer{text-align:center;color:#64748b;padding:25px}
+@media(max-width:650px){
+ header{align-items:flex-start}
+ nav{width:100%;gap:3px}
+ nav a{padding:9px 7px;font-size:12px}
+ .container{padding:10px}
+ .welcome{padding:25px 18px}
 }
-.container{
- max-width:1100px;
- margin:25px auto;
- padding:15px;
-}
-.card{
- background:white;
- padding:22px;
- margin-bottom:22px;
- border-radius:12px;
- box-shadow:0 3px 15px rgba(0,0,0,.06);
-}
-h3{color:#123d70;margin-top:0}
-.grid{
- display:grid;
- grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
- gap:15px;
-}
-input,textarea,select{
- width:100%;
- padding:12px;
- margin:7px 0 15px;
- border:1px solid #ccd5e1;
- border-radius:7px;
- font-size:15px;
-}
-textarea{min-height:100px;resize:vertical}
-label{font-weight:bold;font-size:14px}
-.stats{
- display:grid;
- grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
- gap:15px;
- margin-bottom:22px;
-}
-.stat{
- background:white;
- padding:20px;
- border-radius:10px;
- box-shadow:0 3px 12px rgba(0,0,0,.05);
-}
-.stat h2{color:#1674df;margin:5px 0}
-.booking{
- border:1px solid #e1e7ef;
- padding:16px;
- border-radius:9px;
- margin:12px 0;
-}
-.booking button{
- padding:9px 14px;
- margin:5px 5px 5px 0;
- border:0;
- border-radius:5px;
- cursor:pointer;
- color:white;
- background:#1674df;
-}
-.reject{background:#dc3545!important}
-.complete{background:#198754!important}
-.small{color:#64748b;font-size:13px}
-#message{margin:12px 0;color:#1674df}
-.preview{
- max-width:120px;
- max-height:120px;
- display:block;
- margin:8px 0;
- border-radius:10px;
-}
-a{color:#1674df}
 </style>
 </head>
 
 <body>
 
 <header>
- <h2>Service Connect</h2>
- <button id="logoutButton">Logout</button>
+<h2>Service Connect</h2>
+<nav>
+<a href="provider-dashboard.html">Dashboard</a>
+<a href="profile.html">My Profile</a>
+<a href="provider-bookings.html">Bookings</a>
+<a href="messages.html">Messages</a>
+<button id="logoutButton">Logout</button>
+</nav>
 </header>
 
 <div class="container">
 
- <div class="card">
-  <h2>Provider Dashboard</h2>
-  <p id="welcome">Loading your account...</p>
-  <p class="small">Manage your business profile and customer bookings.</p>
- </div>
+<div class="welcome">
+<h1>Provider Dashboard</h1>
+<h3 id="welcomeName">Welcome!</h3>
+<p>Manage your services and connect with your customers.</p>
+</div>
 
- <div class="stats">
-  <div class="stat">
-   <p>Total Bookings</p>
-   <h2 id="totalBookings">0</h2>
-  </div>
-  <div class="stat">
-   <p>Pending Requests</p>
-   <h2 id="pendingBookings">0</h2>
-  </div>
-  <div class="stat">
-   <p>Completed Jobs</p>
-   <h2 id="completedBookings">0</h2>
-  </div>
- </div>
+<div class="stats">
 
- <div class="card">
-  <h3>Business Profile</h3>
-  <p class="small">Complete your profile so customers can learn about your services.</p>
+<div class="stat">
+<p>Total Bookings</p>
+<h2 id="totalBookings">0</h2>
+</div>
 
-  <form id="businessForm">
+<div class="stat">
+<p>Pending Requests</p>
+<h2 id="pendingBookings">0</h2>
+</div>
 
-   <div class="grid">
-    <div>
-     <label>Business Name</label>
-     <input id="businessName" required placeholder="Enter business name">
-    </div>
-
-    <div>
-     <label>Service Category</label>
-     <select id="category" required>
-      <option value="">Loading categories...</option>
-     </select>
-    </div>
-
-    <div>
-     <label>Phone Number</label>
-     <input id="phone" type="tel" placeholder="Your phone number">
-    </div>
-
-    <div>
-     <label>WhatsApp Number</label>
-     <input id="whatsapp" type="tel" placeholder="Your WhatsApp number">
-    </div>
-
-    <div>
-     <label>Contact Email</label>
-     <input id="contactEmail" type="email" placeholder="Business email">
-    </div>
-
-    <div>
-     <label>Years of Experience</label>
-     <input id="experience" type="number" min="0" placeholder="Years of experience">
-    </div>
-
-    <div>
-     <label>Business Address</label>
-     <input id="businessAddress" placeholder="Full business address">
-    </div>
-
-    <div>
-     <label>Location / City</label>
-     <input id="location" required placeholder="Your location">
-    </div>
-
-    <div>
-     <label>Working Hours</label>
-     <input id="workingHours" placeholder="e.g. Monday-Friday, 8am-5pm">
-    </div>
-   </div>
-
-   <label>Business Description</label>
-   <textarea id="description" placeholder="Describe your business and services"></textarea>
-
-   <label>Skills and Specializations</label>
-   <textarea id="skills" placeholder="e.g. Electrical installation, repairs, maintenance"></textarea>
-
-   <hr>
-
-   <h3>Professional Documents</h3>
-
-   <label>Profile Picture</label>
-   <input id="profileImage" type="file" accept="image/*">
-   <img id="profilePreview" class="preview" hidden>
-
-   <label>Upload Your CV (PDF)</label>
-   <input id="cvFile" type="file" accept=".pdf,application/pdf">
-
-   <label>Upload Professional Certificates (PDF or Images)</label>
-   <input id="certificateFiles" type="file" accept=".pdf,image/*" multiple>
-
-   <p class="small">
-    Your uploaded CV and certificates will be publicly viewable.
-    Only upload documents you are comfortable sharing.
-   </p>
-
-   <button class="btn" id="saveProfile" type="submit">Save Business Profile</button>
-   <p id="message"></p>
-
-  </form>
- </div>
-
- <div class="card">
-  <h3>Customer Bookings</h3>
-  <div id="bookingList">Loading bookings...</div>
- </div>
+<div class="stat">
+<p>Completed Jobs</p>
+<h2 id="completedBookings">0</h2>
+</div>
 
 </div>
+
+<h2>Quick Access</h2>
+
+<div class="quick">
+
+<a href="profile.html">
+<div class="icon">👤</div>
+<h3>My Profile</h3>
+<p>Manage your business information, contact details, CV and certificates.</p>
+</a>
+
+<a href="provider-bookings.html">
+<div class="icon">📅</div>
+<h3>My Bookings</h3>
+<p>View customer requests, accept bookings and manage job status.</p>
+</a>
+
+<a href="messages.html">
+<div class="icon">💬</div>
+<h3>Messages</h3>
+<p>Read and reply to messages from your customers.</p>
+</a>
+
+</div>
+
+</div>
+
+<footer>
+Service Connect Provider Portal
+</footer>
 
 <script type="module">
 import { supabase } from './supabase.js';
 
-const message = document.getElementById('message');
-let user = null;
-let currentProfile = null;
+async function loadDashboard(){
 
-async function startDashboard(){
-
- const {data,error} = await supabase.auth.getUser();
+ const {data,error}=await supabase.auth.getUser();
 
  if(error || !data.user){
-  window.location.href = 'auth.html';
+  window.location.href='auth.html?mode=login';
   return;
  }
 
- user = data.user;
+ const user=data.user;
 
- document.getElementById('welcome').textContent =
-  'Welcome, ' + (user.user_metadata?.full_name || user.email);
+ document.getElementById('welcomeName').textContent=
+  'Welcome, '+(user.user_metadata?.full_name || user.email);
 
- await loadCategories();
- await loadBusinessProfile();
- await loadProviderBookings();
-}
-
-async function loadCategories(){
-
- const select = document.getElementById('category');
-
- const {data,error} = await supabase
-  .from('service_categories')
-  .select('id,name');
-
- if(error){
-  select.innerHTML = '<option value="">Could not load categories</option>';
-  message.textContent = error.message;
-  return;
- }
-
- select.innerHTML = '<option value="">Select a category</option>';
-
- (data || []).forEach(item=>{
-  const option = document.createElement('option');
-  option.value = item.id;
-  option.textContent = item.name;
-  select.appendChild(option);
- });
-}
-
-async function loadBusinessProfile(){
-
- const {data,error} = await supabase
-  .from('providers')
-  .select('*')
-  .eq('user_id',user.id)
-  .maybeSingle();
-
- if(error){
-  message.textContent = error.message;
-  return;
- }
-
- currentProfile = data;
-
- if(!data) return;
-
- document.getElementById('businessName').value = data.business_name || '';
- document.getElementById('category').value = data.category_id || '';
- document.getElementById('description').value = data.description || '';
- document.getElementById('experience').value = data.experience_year ?? 0;
- document.getElementById('location').value = data.location || '';
- document.getElementById('phone').value = data.phone || '';
- document.getElementById('whatsapp').value = data.whatsapp || '';
- document.getElementById('contactEmail').value = data.contact_email || '';
- document.getElementById('businessAddress').value = data.business_address || '';
- document.getElementById('workingHours').value = data.working_hours || '';
- document.getElementById('skills').value = data.skills || '';
-
- if(data.profile_image_url){
-  const preview = document.getElementById('profilePreview');
-  preview.src = data.profile_image_url;
-  preview.hidden = false;
- }
-}
-
-async function uploadFile(file,folder){
-
- if(!file) return null;
-
- const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
- const path = user.id + '/' + folder + '-' + Date.now() + '-' + safeName;
-
- const {error} = await supabase.storage
-  .from('provider-files')
-  .upload(path,file,{upsert:false});
-
- if(error) throw error;
-
- const {data} = supabase.storage
-  .from('provider-files')
-  .getPublicUrl(path);
-
- return data.publicUrl;
-}
-
-document.getElementById('profileImage').addEventListener('change',event=>{
- const file = event.target.files[0];
- if(file){
-  const preview = document.getElementById('profilePreview');
-  preview.src = URL.createObjectURL(file);
-  preview.hidden = false;
- }
-});
-
-document.getElementById('businessForm').addEventListener('submit',async event=>{
-
- event.preventDefault();
-
- const saveButton = document.getElementById('saveProfile');
- saveButton.disabled = true;
- saveButton.textContent = 'Saving...';
- message.textContent = '';
-
- try{
-
-  let profileImageUrl = currentProfile?.profile_image_url || null;
-  let cvUrl = currentProfile?.cv_url || null;
-  let certificates = currentProfile?.certificates_url || '';
-
-  const imageFile = document.getElementById('profileImage').files[0];
-  const cvFile = document.getElementById('cvFile').files[0];
-  const certificateFiles = Array.from(
-   document.getElementById('certificateFiles').files
-  );
-
-  if(imageFile){
-   if(!imageFile.type.startsWith('image/')){
-    throw new Error('Please select a valid profile image.');
-   }
-   profileImageUrl = await uploadFile(imageFile,'profile');
-  }
-
-  if(cvFile){
-   if(cvFile.type !== 'application/pdf'){
-    throw new Error('Your CV must be a PDF file.');
-   }
-   cvUrl = await uploadFile(cvFile,'cv');
-  }
-
-  if(certificateFiles.length){
-
-   const uploaded = [];
-
-   for(const file of certificateFiles){
-
-    if(!file.type.startsWith('image/') &&
-       file.type !== 'application/pdf'){
-     throw new Error('Certificates must be PDF files or images.');
-    }
-
-    const url = await uploadFile(file,'certificate');
-    uploaded.push(url);
-   }
-
-   certificates = [
-    ...String(certificates).split('\n').filter(Boolean),
-    ...uploaded
-   ].join('\n');
-  }
-
-  const profile = {
-   id:user.id,
-   user_id:user.id,
-   business_name:document.getElementById('businessName').value.trim(),
-   category_id:document.getElementById('category').value,
-   description:document.getElementById('description').value.trim(),
-   experience_year:Number(document.getElementById('experience').value || 0),
-   location:document.getElementById('location').value.trim(),
-   phone:document.getElementById('phone').value.trim(),
-   whatsapp:document.getElementById('whatsapp').value.trim(),
-   contact_email:document.getElementById('contactEmail').value.trim(),
-   business_address:document.getElementById('businessAddress').value.trim(),
-   working_hours:document.getElementById('workingHours').value.trim(),
-   skills:document.getElementById('skills').value.trim(),
-   profile_image_url:profileImageUrl,
-   cv_url:cvUrl,
-   certificates_url:certificates
-  };
-
-  const {data,error} = await supabase
-   .from('providers')
-   .upsert(profile,{onConflict:'user_id'})
-   .select()
-   .single();
-
-  if(error) throw error;
-
-  currentProfile = data;
-  message.textContent = 'Business profile saved successfully!';
-
-  document.getElementById('profileImage').value = '';
-  document.getElementById('cvFile').value = '';
-  document.getElementById('certificateFiles').value = '';
-
- }catch(error){
-  message.textContent = 'Error: ' + error.message;
- }finally{
-  saveButton.disabled = false;
-  saveButton.textContent = 'Save Business Profile';
- }
-});
-
-async function loadProviderBookings(){
-
- const bookingList = document.getElementById('bookingList');
-
- const {data,error} = await supabase
+ const {data:bookings,error:bookingError}=await supabase
   .from('bookings')
-  .select('*')
-  .eq('provider_id',user.id)
-  .order('created_at',{ascending:false});
+  .select('id,status')
+  .eq('provider_id',user.id);
 
- if(error){
-  bookingList.textContent = error.message;
+ if(bookingError){
+  console.error(bookingError.message);
   return;
  }
 
- bookingList.innerHTML = '';
+ const all=bookings||[];
 
- const bookings = data || [];
+ document.getElementById('totalBookings').textContent=all.length;
 
- document.getElementById('totalBookings').textContent = bookings.length;
+ document.getElementById('pendingBookings').textContent=
+  all.filter(b=>b.status==='pending').length;
 
- document.getElementById('pendingBookings').textContent =
-  bookings.filter(b=>b.status==='pending').length;
-
- document.getElementById('completedBookings').textContent =
-  bookings.filter(b=>b.status==='completed').length;
-
- if(bookings.length===0){
-  bookingList.textContent = 'No customer bookings yet.';
-  return;
- }
-
- bookings.forEach(booking=>{
-
-  const card = document.createElement('div');
-  card.className = 'booking';
-
-  const description = document.createElement('p');
-  description.textContent = 'Service: ' + booking.service_description;
-
-  const location = document.createElement('p');
-  location.textContent = 'Location: ' + booking.service_location;
-
-  const date = document.createElement('p');
-  date.textContent = 'Booking date: ' + booking.booking_date;
-
-  const status = document.createElement('p');
-  status.textContent = 'Status: ' + booking.status;
-
-  card.append(description,location,date,status);
-
-  async function updateBookingStatus(newStatus){
-
-   const {error} = await supabase
-    .from('bookings')
-    .update({status:newStatus})
-    .eq('id',booking.id)
-    .eq('provider_id',user.id);
-
-   if(error){
-    alert(error.message);
-   }else{
-    await loadProviderBookings();
-   }
-  }
-
-  if(booking.status==='pending'){
-
-   const accept = document.createElement('button');
-   accept.textContent = 'Accept';
-   accept.onclick = ()=>updateBookingStatus('accepted');
-
-   const reject = document.createElement('button');
-   reject.textContent = 'Reject';
-   reject.className = 'reject';
-   reject.onclick = ()=>updateBookingStatus('rejected');
-
-   card.append(accept,reject);
-  }
-
-  if(booking.status==='accepted'){
-
-   const complete = document.createElement('button');
-   complete.textContent = 'Mark as Completed';
-   complete.className = 'complete';
-   complete.onclick = ()=>updateBookingStatus('completed');
-
-   card.appendChild(complete);
-  }
-
-  bookingList.appendChild(card);
- });
+ document.getElementById('completedBookings').textContent=
+  all.filter(b=>b.status==='completed').length;
 }
 
-document.getElementById('logoutButton').onclick = async()=>{
-
- const {error} = await supabase.auth.signOut();
-
+document.getElementById('logoutButton').onclick=async()=>{
+ const {error}=await supabase.auth.signOut();
  if(error){
-  message.textContent = error.message;
+  alert(error.message);
  }else{
-  window.location.href = 'auth.html';
+  window.location.href='auth.html?mode=login';
  }
 };
 
-startDashboard();
+loadDashboard();
 </script>
 
 </body>
 </html>
+
 
