@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,49 +7,85 @@
   <title>Book a Service | Service Connect</title>
 
   <style>
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       font-family: Arial, sans-serif;
-      background: #f4f6f9;
+      background: linear-gradient(135deg, #eaf2ff, #f4f6f9);
       padding: 20px;
       margin: 0;
     }
 
     .container {
-      max-width: 500px;
-      margin: 30px auto;
+      max-width: 520px;
+      margin: 40px auto;
       background: white;
-      padding: 25px;
-      border-radius: 12px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.08);
     }
 
     h1 {
       color: #123b63;
+      margin-bottom: 10px;
     }
 
-    input, textarea {
+    p {
+      color: #555;
+      line-height: 1.5;
+    }
+
+    label {
+      display: block;
+      margin-top: 18px;
+      color: #123b63;
+      font-weight: bold;
+    }
+
+    input, textarea, select {
       width: 100%;
-      box-sizing: border-box;
-      padding: 12px;
-      margin: 10px 0;
+      padding: 13px;
+      margin-top: 8px;
       border: 1px solid #ccc;
-      border-radius: 7px;
+      border-radius: 8px;
       font-size: 15px;
+      background: white;
     }
 
     textarea {
-      min-height: 100px;
+      min-height: 110px;
+      resize: vertical;
     }
 
     button {
       width: 100%;
-      padding: 13px;
+      padding: 14px;
+      margin-top: 22px;
       background: #123b63;
       color: white;
       border: none;
-      border-radius: 7px;
+      border-radius: 8px;
       font-size: 16px;
+      font-weight: bold;
       cursor: pointer;
+    }
+
+    button:hover {
+      background: #0b2947;
+    }
+
+    #bookingMessage {
+      margin-top: 15px;
+      font-weight: bold;
+    }
+
+    .back-link {
+      display: inline-block;
+      margin-top: 20px;
+      color: #123b63;
+      text-decoration: none;
     }
   </style>
 </head>
@@ -56,25 +93,35 @@
 <body>
 
   <div class="container">
+
     <h1>Book a Service</h1>
-    <p>Tell us what service you need.</p>
+
+    <p>
+      Tell us what service you need.
+      Choose a provider and submit your booking request.
+    </p>
 
     <form id="bookingForm">
+
       <label for="provider">Choose a Service Provider</label>
 
-<select id="provider" required>
-  <option value="">Loading providers...</option>
-</select>
+      <select id="provider" required>
+        <option value="">Loading providers...</option>
+      </select>
+
+      <label for="description">Service Description</label>
 
       <textarea
         id="description"
         placeholder="Describe the service you need"
         required></textarea>
 
+      <label for="location">Your Location</label>
+
       <input
         type="text"
         id="location"
-        placeholder="Your service location"
+        placeholder="Enter your service location"
         required>
 
       <label for="bookingDate">Preferred Booking Date</label>
@@ -84,73 +131,140 @@
         id="bookingDate"
         required>
 
-      <button type="submit">Submit Booking</button>
+      <button type="submit" id="submitButton">
+        Submit Booking
+      </button>
 
       <p id="bookingMessage"></p>
 
     </form>
+
+    <a href="browse-services.html" class="back-link">
+      ← Back to Browse Services
+    </a>
+
   </div>
-<script type="module">
-  import { supabase } from './supabase.js';
 
-  const providerSelect = document.getElementById('provider');
-  const bookingForm = document.getElementById('bookingForm');
-  const message = document.getElementById('bookingMessage');
+  <script type="module">
+    import { supabase } from './supabase.js';
 
-  const { data: { user }, error: authError } =
-    await supabase.auth.getUser();
+    const providerSelect =
+      document.getElementById('provider');
 
-  if (authError || !user) {
-    window.location.href = 'auth.html';
-  } else {
+    const bookingForm =
+      document.getElementById('bookingForm');
 
-    // Load approved providers
-    const { data: providers, error } = await supabase
-      .from('providers')
-      .select('id, business_name')
-      .eq('verified', true);
+    const message =
+      document.getElementById('bookingMessage');
 
-    if (error) {
-      message.textContent = error.message;
+    const submitButton =
+      document.getElementById('submitButton');
+
+    // Read provider ID from the profile page URL
+    const params =
+      new URLSearchParams(window.location.search);
+
+    const selectedProviderId =
+      params.get('provider');
+
+    // Check customer login
+    const { data: { user }, error: authError } =
+      await supabase.auth.getUser();
+
+    if (authError || !user) {
+      window.location.href = 'auth.html?mode=login';
     } else {
-      providerSelect.innerHTML =
-        '<option value="">Select a provider</option>';
 
-      providers.forEach(provider => {
-        const option = document.createElement('option');
-        option.value = provider.id;
-        option.textContent = provider.business_name;
-        providerSelect.appendChild(option);
-      });
-    }
-
-    // Submit booking
-    bookingForm.onsubmit = async (event) => {
-      event.preventDefault();
-
-      const { error } = await supabase
-        .from('bookings')
-        .insert({
-          customer_id: user.id,
-          provider_id: providerSelect.value,
-          service_description:
-            document.getElementById('description').value,
-          service_location:
-            document.getElementById('location').value,
-          booking_date:
-            document.getElementById('bookingDate').value,
-          status: 'pending'
-        });
+      // Load approved providers
+      const { data: providers, error } =
+        await supabase
+          .from('providers')
+          .select('id, user_id, business_name')
+          .eq('verified', true);
 
       if (error) {
+
         message.textContent = error.message;
+
       } else {
-        message.textContent =
-          'Booking submitted successfully!';
-        bookingForm.reset();
+
+        providerSelect.innerHTML =
+          '<option value="">Select a provider</option>';
+
+        providers.forEach(provider => {
+
+          const option =
+            document.createElement('option');
+
+          option.value = provider.user_id;
+
+          option.textContent =
+            provider.business_name;
+
+          providerSelect.appendChild(option);
+
+        });
+
+        // Automatically select the provider
+        if (selectedProviderId) {
+
+          providerSelect.value =
+            selectedProviderId;
+
+          if (!providerSelect.value) {
+            message.textContent =
+              'Provider not found. Please select a provider manually.';
+          }
+        }
       }
-    };
-  }
-</script>
+
+      // Submit booking
+      bookingForm.onsubmit = async (event) => {
+
+        event.preventDefault();
+
+        if (!providerSelect.value) {
+          message.textContent =
+            'Please select a service provider.';
+          return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = 'Submitting...';
+
+        const { error } = await supabase
+          .from('bookings')
+          .insert({
+            customer_id: user.id,
+            provider_id: providerSelect.value,
+            service_description:
+              document.getElementById('description').value.trim(),
+            service_location:
+              document.getElementById('location').value.trim(),
+            booking_date:
+              document.getElementById('bookingDate').value,
+            status: 'pending'
+          });
+
+        if (error) {
+
+          message.textContent = error.message;
+
+        } else {
+
+          message.textContent =
+            'Booking submitted successfully!';
+
+          bookingForm.reset();
+
+          providerSelect.value = '';
+        }
+
+        submitButton.disabled = false;
+        submitButton.textContent = 'Submit Booking';
+      };
+    }
+  </script>
+
 </body>
 </html>
