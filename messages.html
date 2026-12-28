@@ -165,15 +165,21 @@ function subscribeToMessages(){
         table: 'messages'
       },
       async (payload) => {
-        if (payload.new.receiver_id === user.id) {
-          await loadConversations();
-        }
+
+        const newMessage = payload.new;
 
         if (
-          selectedBooking &&
-          payload.new.booking_id === selectedBooking.id
+          newMessage.sender_id === user.id ||
+          newMessage.receiver_id === user.id
         ) {
-          await loadMessages();
+          if (
+            selectedBooking &&
+            newMessage.booking_id === selectedBooking.id
+          ) {
+            await loadMessages();
+          }
+
+          await loadConversations();
         }
       }
     )
