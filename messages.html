@@ -92,6 +92,8 @@ if(authError || !currentUser){
 }else{
   user = currentUser;
   await loadConversations();
+  subscribeToMessages();
+}
 }
 
 document.getElementById('logout').addEventListener('click',async e=>{
@@ -262,7 +264,7 @@ messageForm.addEventListener('submit',async e=>{
   messageInput.value='';
   notice.textContent='Message sent successfully.';
   await loadMessages();
-  subscribeToMessages();
+  
 });
 </script>
 
