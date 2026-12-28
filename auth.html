@@ -239,6 +239,28 @@ if (mode === 'login') {
     window.location.href = 'customer-dashboard.html';
   }
 };
+  document.getElementById('forgotPassword').onclick = async (e) => {
+  e.preventDefault();
+
+  const email = document.getElementById('loginEmail').value.trim();
+
+  if (!email) {
+    message.textContent = 'Enter your email address first.';
+    return;
+  }
+
+  message.textContent = 'Sending reset link...';
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: 'https://zaiyadda039-tech.github.io/service-connect-Description/reset-password.html'
+  });
+
+  if (error) {
+    message.textContent = 'Error: ' + error.message;
+  } else {
+    message.textContent = 'Reset link sent! Check your email.';
+  }
+};
 </script>
 
 </body>
