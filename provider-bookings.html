@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Bookings | Service Connect</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f3f6fb;
+  color:#17243b;
+}
+header{
+  background:#102b50;
+  color:white;
+  padding:18px 20px;
+}
+nav{
+  display:flex;
+  flex-wrap:wrap;
+  gap:18px;
+  margin-top:12px;
+}
+nav a{
+  color:white;
+  text-decoration:none;
+  font-size:14px;
+}
+nav a:hover{text-decoration:underline}
+main{
+  max-width:1000px;
+  margin:25px auto;
+  padding:0 15px;
+}
+h1{margin-bottom:5px}
+.subtitle{color:#64748b}
+.stats{
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+  margin:22px 0;
+}
+.stat{
+  background:white;
+  padding:18px;
+  border-radius:12px;
+  flex:1;
+  min-width:120px;
+  box-shadow:0 3px 12px #0000000a;
+}
+.stat strong{
+  display:block;
+  font-size:25px;
+  color:#1455a0;
+  margin-top:8px;
+}
+.booking{
+  background:white;
+  padding:20px;
+  border-radius:12px;
+  margin-bottom:15px;
+  box-shadow:0 3px 12px #0000000a;
+}
+.booking h3{margin-top:0}
+.detail{
+  margin:9px 0;
+  color:#475569;
+  overflow-wrap:anywhere;
+}
+.status{
+  display:inline-block;
+  padding:6px 12px;
+  border-radius:20px;
+  background:#e8eef8;
+  font-size:13px;
+  text-transform:capitalize;
+}
+.actions{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-top:16px;
+}
+button{
+  border:0;
+  padding:11px 16px;
+  border-radius:7px;
+  color:white;
+  cursor:pointer;
+  font-weight:bold;
+}
+.accept{background:#16834a}
+.reject{background:#c83c3c}
+.complete{background:#1455a0}
+button:disabled{opacity:.6;cursor:not-allowed}
+#message{margin:15px 0;color:#1455a0}
+.empty{
+  background:white;
+  padding:25px;
+  border-radius:12px;
+  text-align:center;
+  color:#64748b;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>Service Connect</h2>
+  <nav>
+    <a href="provider-dashboard.html">Dashboard</a>
+    <a href="profile.html">My Profile</a>
+    <a href="provider-bookings.html">Bookings</a>
+    <a href="messages.html">Messages</a>
+    <a href="#" id="logout">Logout</a>
+  </nav>
+</header>
+
+<main>
+  <h1>My Bookings</h1>
+  <p class="subtitle">View and manage customer booking requests.</p>
+
+  <div class="stats">
+    <div class="stat">Total Bookings<strong id="totalCount">0</strong></div>
+    <div class="stat">Pending<strong id="pendingCount">0</strong></div>
+    <div class="stat">Completed<strong id="completedCount">0</strong></div>
+  </div>
+
+  <p id="message"></p>
+  <div id="bookingList">Loading bookings...</div>
+</main>
+
+<script type="module">
+import { supabase } from './supabase.js';
+
+const bookingList = document.getElementById('bookingList');
+const message = document.getElementById('message');
+
+const { data: { user }, error: authError } =
+  await supabase.auth.getUser();
+
+if (authError || !user) {
+  window.location.href = 'auth.html?mode=login';
+} else {
+  await loadBookings();
+}
+
+document.getElementById('logout').addEventListener('click', async (e) => {
+  e.preventDefault();
+  await supabase.auth.signOut();
+  window.location.href = 'auth.html?mode=login';
+});
+
+async function loadBookings() {
+  bookingList.textContent = 'Loading bookings...';
+
+  const { data, error } = await supabase
+    .from('bookings')
+    .select('*')
+    .eq('provider_id', user.id)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    bookingList.textContent = 'Could not load bookings: ' + error.message;
+    return;
+  }
+
+  const bookings = data || [];
+
+  document.getElementById('totalCount').textContent = bookings.length;
+  document.getElementById('pendingCount').textContent =
+    bookings.filter(b => b.status === 'pending').length;
+  document.getElementById('completedCount').textContent =
+    bookings.filter(b => b.status === 'completed').length;
+
+  bookingList.replaceChildren();
+
+  if (bookings.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = 'You do not have any bookings yet.';
+    bookingList.appendChild(empty);
+    return;
+  }
+
+  bookings.forEach(booking => {
+    const card = document.createElement('div');
+    card.className = 'booking';
+
+    const heading = document.createElement('h3');
+    heading.textContent = 'Booking Request';
+
+    const description = document.createElement('p');
+    description.className = 'detail';
+    description.textContent = 'Service: ' + booking.service_description;
+
+    const location = document.createElement('p');
+    location.className = 'detail';
+    location.textContent = 'Location: ' + booking.service_location;
+
+    const date = document.createElement('p');
+    date.className = 'detail';
+    date.textContent = 'Booking Date: ' +
+      (booking.booking_date || 'Not specified');
+
+    const status = document.createElement('span');
+    status.className = 'status';
+    status.textContent = booking.status;
+
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+
+    if (booking.status === 'pending') {
+      actions.appendChild(makeButton('Accept', 'accept', () =>
+        updateStatus(booking.id, 'accepted')
+      ));
+
+      actions.appendChild(makeButton('Reject', 'reject', () =>
+        updateStatus(booking.id, 'rejected')
+      ));
+    }
+
+    if (booking.status === 'accepted') {
+      actions.appendChild(makeButton('Mark as Completed', 'complete', () =>
+        updateStatus(booking.id, 'completed')
+      ));
+    }
+
+    card.append(
+      heading,
+      description,
+      location,
+      date,
+      status,
+      actions
+    );
+
+    bookingList.appendChild(card);
+  });
+}
+
+function makeButton(label, className, callback) {
+  const button = document.createElement('button');
+  button.textContent = label;
+  button.className = className;
+  button.addEventListener('click', callback);
+  return button;
+}
+
+async function updateStatus(bookingId, newStatus) {
+  message.textContent = 'Updating booking...';
+
+  const { error } = await supabase
+    .from('bookings')
+    .update({ status: newStatus })
+    .eq('id', bookingId)
+    .eq('provider_id', user.id);
+
+  if (error) {
+    message.textContent = 'Error: ' + error.message;
+    return;
+  }
+
+  message.textContent = 'Booking updated successfully.';
+  await loadBookings();
+}
+</script>
+
+</body>
+</html>
