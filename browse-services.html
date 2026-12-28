@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -51,6 +50,15 @@ h1{color:#123b63}
 }
 .provider-card h3{color:#123b63}
 .provider-card p{line-height:1.5;color:#526174}
+.rating{
+ color:#f5a623;
+ font-size:20px;
+ margin:10px 0 5px;
+}
+.rating-text{
+ color:#526174;
+ font-size:14px;
+}
 button{
  background:#1674df;
  color:white;
@@ -100,6 +108,8 @@ let providers = [];
 
 async function loadProviders(){
 
+ providerList.textContent = 'Loading providers...';
+
  const {data,error} = await supabase
   .from('providers')
   .select(`
@@ -121,6 +131,36 @@ async function loadProviders(){
  }
 
  providers = data || [];
+
+ const {data: reviews,error: reviewError} = await supabase
+  .from('reviews')
+  .select('provider_id,rating');
+
+ if(reviewError){
+  providerList.textContent =
+   'Could not load provider ratings: ' + reviewError.message;
+  return;
+ }
+
+ providers = providers.map(provider=>{
+
+  const providerReviews = (reviews || []).filter(
+   review => review.provider_id === provider.user_id
+  );
+
+  const totalRating = providerReviews.reduce(
+   (sum,review)=>sum + Number(review.rating),0
+  );
+
+  return {
+   ...provider,
+   averageRating: providerReviews.length
+    ? totalRating / providerReviews.length
+    : 0,
+   reviewCount: providerReviews.length
+  };
+ });
+
  displayProviders(providers);
 }
 
@@ -158,6 +198,30 @@ function displayProviders(list){
   const description = document.createElement('p');
   description.textContent = provider.description || 'No description available.';
 
+  const rating = document.createElement('div');
+  rating.className = 'rating';
+
+  const ratingText = document.createElement('div');
+  ratingText.className = 'rating-text';
+
+  if(provider.reviewCount > 0){
+
+   const rounded = Math.round(provider.averageRating);
+
+   rating.textContent =
+    '★'.repeat(rounded) + '☆'.repeat(5-rounded);
+
+   ratingText.textContent =
+    provider.averageRating.toFixed(1) + ' out of 5 (' +
+    provider.reviewCount + ' ' +
+    (provider.reviewCount === 1 ? 'review' : 'reviews') + ')';
+
+  }else{
+
+   rating.textContent = '☆☆☆☆☆';
+   ratingText.textContent = 'No reviews yet';
+  }
+
   const location = document.createElement('p');
   location.textContent = 'Location: ' + (provider.location || 'Not provided');
 
@@ -177,6 +241,8 @@ function displayProviders(list){
    image,
    name,
    category,
+   rating,
+   ratingText,
    description,
    location,
    experience,
@@ -209,3 +275,4 @@ loadProviders();
 
 </body>
 </html>
+ 
