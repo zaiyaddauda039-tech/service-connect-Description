@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Profile | Service Connect</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#17243b}
+header{background:#102b50;color:white;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header h2{margin:0}
+nav{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+nav a{color:white;text-decoration:none;padding:10px;border-radius:6px;font-size:14px}
+nav a:hover{background:#23466f}
+button{cursor:pointer;border:0;border-radius:7px;padding:11px 16px;color:white;background:#1674df}
+.logout{background:#dc3545}
+.container{max-width:1000px;margin:25px auto;padding:15px}
+.card{background:white;padding:22px;margin-bottom:20px;border-radius:12px;box-shadow:0 3px 15px #0000000d}
+h3{color:#123d70;margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+input,textarea,select{width:100%;padding:12px;margin:7px 0 15px;border:1px solid #ccd5e1;border-radius:7px;font-size:15px}
+textarea{min-height:100px}
+label{font-weight:bold;font-size:14px}
+.small{color:#64748b;font-size:13px}
+.preview{max-width:120px;max-height:120px;display:block;margin:8px 0;border-radius:10px}
+.btn{background:#1674df}
+#message{margin-top:12px;color:#1674df}
+@media(max-width:650px){header{align-items:flex-start}nav{width:100%;gap:3px}nav a{font-size:12px;padding:8px}.container{padding:10px}.card{padding:16px}}
+</style>
+</head>
+<body>
+
+<header>
+<h2>Service Connect</h2>
+<nav>
+<a href="provider-dashboard.html">Dashboard</a>
+<a href="profile.html">My Profile</a>
+<a href="provider-bookings.html">Bookings</a>
+<a href="messages.html">Messages</a>
+<button class="logout" id="logoutButton">Logout</button>
+</nav>
+</header>
+
+<div class="container">
+<div class="card">
+<h2>My Business Profile</h2>
+<p class="small">Manage your business information and professional documents.</p>
+
+<form id="businessForm">
+<div class="grid">
+<div><label>Business Name</label><input id="businessName" required placeholder="Business name"></div>
+<div><label>Service Category</label><select id="category" required><option value="">Loading categories...</option></select></div>
+<div><label>Phone Number</label><input id="phone" type="tel" placeholder="Phone number"></div>
+<div><label>WhatsApp Number</label><input id="whatsapp" type="tel" placeholder="WhatsApp number"></div>
+<div><label>Contact Email</label><input id="contactEmail" type="email" placeholder="Business email"></div>
+<div><label>Years of Experience</label><input id="experience" type="number" min="0" placeholder="Years of experience"></div>
+<div><label>Business Address</label><input id="businessAddress" placeholder="Full business address"></div>
+<div><label>Location / City</label><input id="location" required placeholder="Your location"></div>
+<div><label>Working Hours</label><input id="workingHours" placeholder="e.g. Monday-Friday, 8am-5pm"></div>
+</div>
+
+<label>Business Description</label>
+<textarea id="description" placeholder="Describe your business and services"></textarea>
+
+<label>Skills and Specializations</label>
+<textarea id="skills" placeholder="e.g. Electrical installation, repairs, maintenance"></textarea>
+
+<hr>
+<h3>Professional Documents</h3>
+
+<label>Profile Picture</label>
+<input id="profileImage" type="file" accept="image/*">
+<img id="profilePreview" class="preview" hidden>
+
+<label>Upload Your CV (PDF)</label>
+<input id="cvFile" type="file" accept=".pdf,application/pdf">
+
+<label>Upload Professional Certificates (PDF or Images)</label>
+<input id="certificateFiles" type="file" accept=".pdf,image/*" multiple>
+
+<p class="small">Your CV and certificates will be publicly viewable. Only upload documents you are comfortable sharing.</p>
+
+<button class="btn" id="saveProfile" type="submit">Save Business Profile</button>
+<p id="message"></p>
+</form>
+</div>
+</div>
+
+<script type="module">
+import { supabase } from './supabase.js';
+
+const message = document.getElementById('message');
+let user = null;
+let currentProfile = null;
+
+async function startPage(){
+ const {data,error} = await supabase.auth.getUser();
+ if(error || !data.user){
+  window.location.href='auth.html?mode=login';
+  return;
+ }
+ user=data.user;
+ await loadCategories();
+ await loadBusinessProfile();
+}
+
+async function loadCategories(){
+ const select=document.getElementById('category');
+ const {data,error}=await supabase.from('service_categories').select('id,name');
+ if(error){
+  select.innerHTML='<option value="">Could not load categories</option>';
+  message.textContent=error.message;
+  return;
+ }
+ select.innerHTML='<option value="">Select a category</option>';
+ (data||[]).forEach(item=>{
+  const option=document.createElement('option');
+  option.value=item.id;
+  option.textContent=item.name;
+  select.appendChild(option);
+ });
+}
+
+async function loadBusinessProfile(){
+ const {data,error}=await supabase.from('providers').select('*').eq('user_id',user.id).maybeSingle();
+ if(error){message.textContent=error.message;return;}
+ currentProfile=data;
+ if(!data)return;
+
+ document.getElementById('businessName').value=data.business_name||'';
+ document.getElementById('category').value=data.category_id||'';
+ document.getElementById('description').value=data.description||'';
+ document.getElementById('experience').value=data.experience_year??0;
+ document.getElementById('location').value=data.location||'';
+ document.getElementById('phone').value=data.phone||'';
+ document.getElementById('whatsapp').value=data.whatsapp||'';
+ document.getElementById('contactEmail').value=data.contact_email||'';
+ document.getElementById('businessAddress').value=data.business_address||'';
+ document.getElementById('workingHours').value=data.working_hours||'';
+ document.getElementById('skills').value=data.skills||'';
+
+ if(data.profile_image_url){
+  const preview=document.getElementById('profilePreview');
+  preview.src=data.profile_image_url;
+  preview.hidden=false;
+ }
+}
+
+async function uploadFile(file,folder){
+ if(!file)return null;
+ const safeName=file.name.replace(/[^a-zA-Z0-9.-]/g,'');
+ const path=user.id+'/'+folder+'-'+Date.now()+'-'+safeName;
+ const {error}=await supabase.storage.from('provider-files').upload(path,file,{upsert:false});
+ if(error)throw error;
+ const {data}=supabase.storage.from('provider-files').getPublicUrl(path);
+ return data.publicUrl;
+}
+
+document.getElementById('profileImage').addEventListener('change',event=>{
+ const file=event.target.files[0];
+ if(file){
+  const preview=document.getElementById('profilePreview');
+  preview.src=URL.createObjectURL(file);
+  preview.hidden=false;
+ }
+});
+
+document.getElementById('businessForm').addEventListener('submit',async event=>{
+ event.preventDefault();
+ const saveButton=document.getElementById('saveProfile');
+ saveButton.disabled=true;
+ saveButton.textContent='Saving...';
+ message.textContent='';
+
+ try{
+  let profileImageUrl=currentProfile?.profile_image_url||null;
+  let cvUrl=currentProfile?.cv_url||null;
+  let certificates=currentProfile?.certificates_url||'';
+
+  const imageFile=document.getElementById('profileImage').files[0];
+  const cvFile=document.getElementById('cvFile').files[0];
+  const certificateFiles=Array.from(document.getElementById('certificateFiles').files);
+
+  if(imageFile){
+   if(!imageFile.type.startsWith('image/'))throw new Error('Please select a valid profile image.');
+   profileImageUrl=await uploadFile(imageFile,'profile');
+  }
+
+  if(cvFile){
+   if(cvFile.type!=='application/pdf')throw new Error('Your CV must be a PDF file.');
+   cvUrl=await uploadFile(cvFile,'cv');
+  }
+
+  if(certificateFiles.length){
+   const uploaded=[];
+   for(const file of certificateFiles){
+    if(!file.type.startsWith('image/') && file.type!=='application/pdf')
+     throw new Error('Certificates must be PDF files or images.');
+    uploaded.push(await uploadFile(file,'certificate'));
+   }
+   certificates=[...String(certificates).split('\n').filter(Boolean),...uploaded].join('\n');
+  }
+
+  const profile={
+   id:user.id,
+   user_id:user.id,
+   business_name:document.getElementById('businessName').value.trim(),
+   category_id:document.getElementById('category').value,
+   description:document.getElementById('description').value.trim(),
+   experience_year:Number(document.getElementById('experience').value||0),
+   location:document.getElementById('location').value.trim(),
+   phone:document.getElementById('phone').value.trim(),
+   whatsapp:document.getElementById('whatsapp').value.trim(),
+   contact_email:document.getElementById('contactEmail').value.trim(),
+   business_address:document.getElementById('businessAddress').value.trim(),
+   working_hours:document.getElementById('workingHours').value.trim(),
+   skills:document.getElementById('skills').value.trim(),
+   profile_image_url:profileImageUrl,
+   cv_url:cvUrl,
+   certificates_url:certificates
+  };
+
+  const {data,error}=await supabase.from('providers').upsert(profile,{onConflict:'user_id'}).select().single();
+  if(error)throw error;
+  currentProfile=data;
+  message.textContent='Business profile saved successfully!';
+  document.getElementById('profileImage').value='';
+  document.getElementById('cvFile').value='';
+  document.getElementById('certificateFiles').value='';
+ }catch(error){
+  message.textContent='Error: '+error.message;
+ }finally{
+  saveButton.disabled=false;
+  saveButton.textContent='Save Business Profile';
+ }
+});
+
+document.getElementById('logoutButton').onclick=async()=>{
+ const {error}=await supabase.auth.signOut();
+ if(error)message.textContent=error.message;
+ else window.location.href='auth.html?mode=login';
+};
+
+startPage();
+</script>
+</body>
+</html>
