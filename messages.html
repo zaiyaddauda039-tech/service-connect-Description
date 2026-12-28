@@ -160,11 +160,12 @@ function subscribeToMessages(){
       {
         event: 'INSERT',
         schema: 'public',
-        table: 'messages',
-        filter: 'receiver_id=eq.' + user.id
+        table: 'messages'
       },
       async (payload) => {
-        await loadConversations();
+        if (payload.new.receiver_id === user.id) {
+          await loadConversations();
+        }
 
         if (
           selectedBooking &&
@@ -174,7 +175,12 @@ function subscribeToMessages(){
         }
       }
     )
-    .subscribe();
+    .subscribe((status) => {
+      notice.textContent =
+        status === 'SUBSCRIBED'
+          ? 'Live messaging connected.'
+          : 'Messaging connection: ' + status;
+    });
 }
 async function openConversation(booking){
   selectedBooking=booking;
