@@ -232,28 +232,59 @@ if (loadError) {
     }
 
     data.forEach(booking => {
-      const card = document.createElement('div');
-      card.className = 'card';
+  const card = document.createElement('div');
+  card.className = 'card';
 
-      const description = document.createElement('p');
-      description.textContent =
-        'Service: ' + booking.service_description;
+  const description = document.createElement('p');
+  description.textContent = 'Service: ' + booking.service_description;
 
-      const location = document.createElement('p');
-      location.textContent =
-        'Location: ' + booking.service_location;
+  const location = document.createElement('p');
+  location.textContent = 'Location: ' + booking.service_location;
 
-      const date = document.createElement('p');
-      date.textContent =
-        'Booking date: ' + booking.booking_date;
+  const date = document.createElement('p');
+  date.textContent = 'Booking date: ' + booking.booking_date;
 
-      const status = document.createElement('p');
-      status.textContent =
-        'Status: ' + booking.status;
+  const status = document.createElement('p');
+  status.textContent = 'Status: ' + booking.status;
 
-      card.append(description, location, date, status);
-      bookingList.appendChild(card);
-    });
+  card.append(description, location, date, status);
+
+  async function updateBookingStatus(newStatus) {
+    const { error } = await supabase
+      .from('bookings')
+      .update({ status: newStatus })
+      .eq('id', booking.id)
+      .eq('provider_id', user.id);
+
+    if (error) {
+      alert(error.message);
+    } else {
+      await loadProviderBookings();
+    }
+  }
+
+  if (booking.status === 'pending') {
+    const acceptButton = document.createElement('button');
+    acceptButton.textContent = 'Accept';
+    acceptButton.onclick = () => updateBookingStatus('accepted');
+
+    const rejectButton = document.createElement('button');
+    rejectButton.textContent = 'Reject';
+    rejectButton.onclick = () => updateBookingStatus('rejected');
+
+    card.append(acceptButton, rejectButton);
+  }
+
+  if (booking.status === 'accepted') {
+    const completeButton = document.createElement('button');
+    completeButton.textContent = 'Mark as Completed';
+    completeButton.onclick = () => updateBookingStatus('completed');
+
+    card.appendChild(completeButton);
+  }
+
+  bookingList.appendChild(card);
+});
   }
 
   await loadProviderBookings();
