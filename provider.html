@@ -52,7 +52,27 @@ button{
 .label{font-weight:bold}
 a{color:#1674df}
 .documents a{display:block;margin:12px 0}
-#message{color:#d33}
+#message,#reviewMessage{color:#d33}
+.review{
+ padding:16px 0;
+ border-bottom:1px solid #e5eaf1;
+}
+.review:last-child{border-bottom:none}
+.stars{
+ color:#f5a623;
+ font-size:22px;
+ letter-spacing:2px;
+}
+.rating-summary{
+ background:#f0f6ff;
+ padding:16px;
+ border-radius:10px;
+ margin-bottom:15px;
+}
+.review-date{
+ color:#718096;
+ font-size:13px;
+}
 </style>
 </head>
 
@@ -100,6 +120,20 @@ a{color:#1674df}
   <div id="documents">Loading documents...</div>
  </div>
 
+ <!-- Customer Reviews -->
+ <div class="card">
+  <h3>Customer Reviews and Ratings</h3>
+
+  <div class="rating-summary">
+   <div class="stars" id="averageStars">☆☆☆☆☆</div>
+   <h2 id="averageRating">No ratings yet</h2>
+   <p id="reviewCount">0 customer reviews</p>
+  </div>
+
+  <p id="reviewMessage">Loading customer reviews...</p>
+  <div id="reviewsList"></div>
+ </div>
+
 </div>
 
 <script type="module">
@@ -124,6 +158,86 @@ function addDocument(container,label,url){
  link.textContent = 'View ' + label;
 
  container.appendChild(link);
+}
+
+async function loadReviews(){
+
+ const reviewMessage = document.getElementById('reviewMessage');
+ const reviewsList = document.getElementById('reviewsList');
+
+ const {data,error} = await supabase
+  .from('reviews')
+  .select('rating, comment, created_at')
+  .eq('provider_id',providerId)
+  .order('created_at',{ascending:false});
+
+ if(error){
+  reviewMessage.textContent =
+   'Could not load reviews: ' + error.message;
+  return;
+ }
+
+ const reviews = data || [];
+
+ document.getElementById('reviewCount').textContent =
+  reviews.length + (reviews.length === 1
+   ? ' customer review'
+   : ' customer reviews');
+
+ reviewsList.innerHTML = '';
+
+ if(reviews.length === 0){
+  document.getElementById('averageRating').textContent =
+   'No ratings yet';
+
+  document.getElementById('averageStars').textContent =
+   '☆☆☆☆☆';
+
+  reviewMessage.textContent =
+   'No customer reviews yet.';
+
+  return;
+ }
+
+ const total = reviews.reduce(
+  (sum,review)=>sum + Number(review.rating),0
+ );
+
+ const average = total / reviews.length;
+
+ document.getElementById('averageRating').textContent =
+  average.toFixed(1) + ' out of 5';
+
+ document.getElementById('averageStars').textContent =
+  '★'.repeat(Math.round(average)) +
+  '☆'.repeat(5-Math.round(average));
+
+ reviewMessage.textContent = '';
+
+ reviews.forEach(review=>{
+
+  const card = document.createElement('div');
+  card.className = 'review';
+
+  const stars = document.createElement('div');
+  stars.className = 'stars';
+  stars.textContent =
+   '★'.repeat(Number(review.rating)) +
+   '☆'.repeat(5-Number(review.rating));
+
+  const comment = document.createElement('p');
+  comment.textContent = review.comment || 'No comment provided.';
+
+  const date = document.createElement('p');
+  date.className = 'review-date';
+
+  date.textContent = review.created_at
+   ? new Date(review.created_at).toLocaleDateString()
+   : '';
+
+  card.append(stars,comment,date);
+  reviewsList.appendChild(card);
+ });
 }
 
 async function loadProvider(){
@@ -224,6 +338,8 @@ async function loadProvider(){
   window.location.href =
    'booking.html?provider=' + encodeURIComponent(data.user_id);
  };
+
+ await loadReviews();
 }
 
 loadProvider();
@@ -231,4 +347,3 @@ loadProvider();
 
 </body>
 </html>
-
