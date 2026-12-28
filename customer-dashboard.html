@@ -337,7 +337,6 @@ footer {
 
 </main>
 </div>
-
 <script type="module">
 import { supabase } from './supabase.js';
 
@@ -420,6 +419,65 @@ if (error || !user) {
 
       card.append(description, location, date, status);
 
+      // Show review button only for completed bookings
+      if (booking.status === 'completed') {
+
+        const reviewButton = document.createElement('button');
+
+        reviewButton.textContent = 'Leave a Review';
+
+        reviewButton.style.cssText =
+          'display:block;margin-top:15px;padding:10px 15px;background:#2563eb;color:white;border:0;border-radius:7px;cursor:pointer;';
+
+        reviewButton.onclick = async () => {
+
+          const ratingInput = prompt(
+            'Rate this provider from 1 to 5 stars:'
+          );
+
+          if (ratingInput === null) return;
+
+          const rating = Number(ratingInput);
+
+          if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+            alert('Please enter a rating from 1 to 5.');
+            return;
+          }
+
+          const comment = prompt(
+            'Write your review about this provider:'
+          );
+
+          if (comment === null || !comment.trim()) {
+            alert('Please enter your review.');
+            return;
+          }
+
+          reviewButton.disabled = true;
+          reviewButton.textContent = 'Submitting...';
+
+          const { error } = await supabase
+            .from('reviews')
+            .insert({
+              customer_id: user.id,
+              provider_id: booking.provider_id,
+              rating: rating,
+              comment: comment.trim()
+            });
+
+          if (error) {
+            alert('Could not submit review: ' + error.message);
+            reviewButton.disabled = false;
+            reviewButton.textContent = 'Leave a Review';
+          } else {
+            alert('Your review was submitted successfully!');
+            reviewButton.textContent = 'Review Submitted';
+          }
+        };
+
+        card.appendChild(reviewButton);
+      }
+
       bookingList.appendChild(card);
     });
   }
@@ -442,6 +500,7 @@ document.getElementById('logoutButton').onclick = logout;
 document.getElementById('accountLogout').onclick = logout;
 
 </script>
+
 
 </body>
 </html>
