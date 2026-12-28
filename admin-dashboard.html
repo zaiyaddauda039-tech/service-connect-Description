@@ -54,7 +54,14 @@
     <p id="message">Loading applications...</p>
     <div id="applications"></div>
   </div>
+<div class="card">
+  <h3>All Customer Bookings</h3>
+  <p>Monitor all bookings across Service Connect.</p>
 
+  <div id="adminBookings">
+    Loading all bookings...
+  </div>
+</div>
   <button id="logoutButton">Logout</button>
 <script type="module">
   import { supabase } from './supabase.js';
@@ -82,6 +89,7 @@
         'Welcome, ' + profile.full_name;
 
       loadApplications();
+      loadAdminBookings();
     }
   }
 
@@ -141,7 +149,45 @@
       applications.appendChild(card);
     });
   }
+// Load all customer bookings
+async function loadAdminBookings() {
+  const bookingList =
+    document.getElementById('adminBookings');
 
+  bookingList.textContent = 'Loading all bookings...';
+
+  const { data, error } = await supabase
+    .from('bookings')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    bookingList.textContent = error.message;
+    return;
+  }
+
+  bookingList.innerHTML = '';
+
+  if (!data || data.length === 0) {
+    bookingList.textContent = 'No bookings found.';
+    return;
+  }
+
+  data.forEach(booking => {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const details = document.createElement('p');
+    details.textContent =
+      'Service: ' + booking.service_description +
+      ' | Location: ' + booking.service_location +
+      ' | Date: ' + booking.booking_date +
+      ' | Status: ' + booking.status;
+
+    card.appendChild(details);
+    bookingList.appendChild(card);
+  });
+  }
   document.getElementById('logoutButton').onclick =
     async () => {
       await supabase.auth.signOut();
