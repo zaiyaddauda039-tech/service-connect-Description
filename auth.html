@@ -124,6 +124,16 @@
   import { supabase } from './supabase.js';
 
   const message = document.getElementById('message');
+  const params = new URLSearchParams(window.location.search);
+const mode = params.get('mode');
+
+if (mode === 'login') {
+  document.getElementById('signup').classList.add('hidden');
+  document.getElementById('login').classList.remove('hidden');
+} else {
+  document.getElementById('login').classList.add('hidden');
+  document.getElementById('signup').classList.remove('hidden');
+}
 
   document.getElementById('showLogin').onclick = () => {
     document.getElementById('signup').classList.add('hidden');
