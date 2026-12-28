@@ -48,7 +48,7 @@ button:disabled{opacity:.6}
 <main>
 <h1>Messages</h1>
 <p class="subtitle">Communicate with your customers about their bookings.</p>
-
+<p id="accountId" style="font-size:12px;color:#64748b;"></p>
 <div class="layout">
 <section class="panel">
 <h3>Conversations</h3>
@@ -271,6 +271,8 @@ const { data: { user: currentUser }, error: authError } =
 if(authError || !currentUser){
   window.location.href = 'auth.html?mode=login';
 }else{
+  document.getElementById('accountId').textContent =
+  'Logged-in Provider ID: ' + user.id;
   user = currentUser;
   await loadConversations();
   subscribeToMessages();
