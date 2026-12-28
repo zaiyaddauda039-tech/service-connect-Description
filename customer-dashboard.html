@@ -1,145 +1,450 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Customer Dashboard | Service Connect</title>
-  <style>
-    * { box-sizing: border-box; font-family: Arial, sans-serif; }
-    body { margin: 0; background: #f1f5f9; color: #172033; }
-    header { background: #087f5b; color: white; padding: 20px; }
-    header h2 { margin: 0; }
-    main { max-width: 850px; margin: 25px auto; padding: 15px; }
-    .card {
-      background: white; padding: 22px; margin-bottom: 18px;
-      border-radius: 12px; box-shadow: 0 3px 15px #00000010;
-    }
-    button {
-      background: #087f5b; color: white; border: none;
-      padding: 12px 18px; border-radius: 7px; cursor: pointer;
-    }
-    a { color: #087f5b; text-decoration: none; }
-    #message { color: #b91c1c; }
-  </style>
-</head>
-<body>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customer Dashboard | Service Connect</title>
 
-<header>
-  <h2>Service Connect</h2>
-  <p>Customer Dashboard</p>
-</header>
+<style>
+* {
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
 
-<main>
-  <div class="card">
-    <h2>Welcome!</h2>
-    <p id="customerName">Loading your account...</p>
-  </div>
+body {
+  margin: 0;
+  background: #f4f7fc;
+  color: #172554;
+}
 
-  <div class="card">
-    <h3>Find a Service</h3>
-    <p>Connect with trusted professionals for your needs.</p>
-    <a href="index.html">Browse Services</a>
-  </div>
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
 
-  <div class="card">
-  <h3>My Bookings</h3>
+.sidebar {
+  width: 245px;
+  background: #071a38;
+  color: white;
+  padding: 28px 18px;
+  position: fixed;
+  height: 100vh;
+}
 
-  <p>View and track your service requests.</p>
+.logo {
+  font-size: 22px;
+  font-weight: bold;
+  color: #60a5fa;
+  margin-bottom: 45px;
+}
 
-  <a href="booking.html">
-    <button type="button">Book a Service</button>
-  </a>
+.sidebar p {
+  color: #94a3b8;
+  font-size: 12px;
+  margin: 25px 12px 12px;
+}
 
-  <div id="myBookings">
-    Loading your bookings...
-  </div>
-  </div>
+.sidebar a, .sidebar button {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  margin: 7px 0;
+  color: #dbeafe;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 14px;
+  cursor: pointer;
+}
 
-  <div class="card">
-    <h3>My Account</h3>
-    <p>Manage your account and personal information.</p>
-    <button id="logoutButton">Logout</button>
-    <p id="message"></p>
-  </div>
-</main>
+.sidebar a:hover, .sidebar button:hover {
+  background: #1e3a5f;
+  color: white;
+}
 
-<script type="module">
-  import { supabase } from './supabase.js';
+.content {
+  width: calc(100% - 245px);
+  margin-left: 245px;
+  padding: 30px;
+}
 
-  const { data: { user }, error } =
-    await supabase.auth.getUser();
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 30px;
+}
 
-  if (error || !user) {
-    window.location.href = 'auth.html';
-  } else {
-    const name = user.user_metadata?.full_name || user.email;
+.topbar h2 {
+  margin: 0;
+}
 
-    document.getElementById('customerName').textContent =
-      'Welcome, ' + name;
+.topbar span {
+  color: #64748b;
+}
 
-    // Load customer bookings
-    async function loadBookings() {
-      const bookingList = document.getElementById('myBookings');
+.welcome {
+  background: linear-gradient(120deg, #123b78, #2563eb);
+  padding: 35px;
+  border-radius: 16px;
+  color: white;
+  margin-bottom: 25px;
+}
 
-      const { data, error } = await supabase
-        .from('bookings')
-        .select('*')
-        .eq('customer_id', user.id)
-        .order('created_at', { ascending: false });
+.welcome h1 {
+  margin-top: 0;
+  font-size: 27px;
+}
 
-      if (error) {
-        bookingList.textContent = error.message;
-        return;
-      }
+.welcome p {
+  color: #dbeafe;
+  line-height: 1.6;
+}
 
-      bookingList.innerHTML = '';
+.button {
+  display: inline-block;
+  background: white;
+  color: #1d4ed8;
+  padding: 13px 20px;
+  text-decoration: none;
+  border-radius: 8px;
+  font-weight: bold;
+  border: none;
+  cursor: pointer;
+}
 
-      if (!data || data.length === 0) {
-        bookingList.textContent = 'You have no bookings yet.';
-        return;
-      }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 18px;
+  margin-bottom: 25px;
+}
 
-      data.forEach(booking => {
-        const card = document.createElement('div');
-        card.className = 'card';
+.stat-card, .card {
+  background: white;
+  padding: 23px;
+  border-radius: 13px;
+  box-shadow: 0 4px 18px #0f172a0b;
+}
 
-        const description = document.createElement('p');
-        description.textContent =
-          'Service: ' + booking.service_description;
+.stat-card p {
+  color: #64748b;
+  margin-bottom: 8px;
+}
 
-        const location = document.createElement('p');
-        location.textContent =
-          'Location: ' + booking.service_location;
+.stat-card h2 {
+  margin: 0;
+  font-size: 27px;
+  color: #1d4ed8;
+}
 
-        const date = document.createElement('p');
-        date.textContent =
-          'Booking date: ' + booking.booking_date;
+.card {
+  margin-bottom: 22px;
+}
 
-        const status = document.createElement('p');
-        status.textContent =
-          'Status: ' + booking.status;
+.card h3 {
+  margin-top: 0;
+}
 
-        card.append(description, location, date, status);
-        bookingList.appendChild(card);
-      });
-    }
+.card p {
+  color: #64748b;
+  line-height: 1.6;
+}
 
-    await loadBookings();
+.booking-card {
+  border: 1px solid #e2e8f0;
+  padding: 17px;
+  border-radius: 10px;
+  margin-top: 13px;
+}
+
+.booking-card p {
+  margin: 7px 0;
+}
+
+.status {
+  display: inline-block;
+  background: #eff6ff;
+  color: #1d4ed8;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.status.accepted {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.status.completed {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.status.rejected {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+#message {
+  color: #b91c1c;
+}
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+@media(max-width: 700px) {
+  .layout {
+    display: block;
   }
 
-  // Logout
-  document.getElementById('logoutButton').onclick =
-    async () => {
-      const { error } = await supabase.auth.signOut();
+  .sidebar {
+    position: relative;
+    width: 100%;
+    height: auto;
+    padding: 15px;
+  }
 
-      if (error) {
-        document.getElementById('message').textContent =
-          error.message;
-      } else {
-        window.location.href = 'auth.html';
-      }
-    };
+  .logo {
+    margin-bottom: 12px;
+  }
+
+  .sidebar p {
+    display: none;
+  }
+
+  .sidebar a, .sidebar button {
+    display: inline-block;
+    width: auto;
+    padding: 10px;
+    margin: 3px;
+  }
+
+  .content {
+    width: 100%;
+    margin-left: 0;
+    padding: 17px;
+  }
+
+  .welcome {
+    padding: 25px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="logo">Service Connect</div>
+
+  <p>MAIN MENU</p>
+  <a href="customer-dashboard.html">▣ Dashboard</a>
+  <a href="browse-services.html">⌕ Browse Services</a>
+  <a href="booking.html">＋ Book a Service</a>
+  <a href="#myBookings">▤ My Bookings</a>
+
+  <p>ACCOUNT</p>
+  <button id="logoutButton">↪ Logout</button>
+</aside>
+
+<main class="content">
+
+  <div class="topbar">
+    <h2>Customer Dashboard</h2>
+    <span>Service Connect Account</span>
+  </div>
+
+  <section class="welcome">
+    <h1 id="customerName">Welcome!</h1>
+    <p>
+      Manage your service requests, discover professionals
+      and track your bookings from one place.
+    </p>
+    <a href="browse-services.html" class="button">
+      Explore Services →
+    </a>
+  </section>
+
+  <section class="stats">
+    <div class="stat-card">
+      <p>Total Bookings</p>
+      <h2 id="totalBookings">0</h2>
+    </div>
+
+    <div class="stat-card">
+      <p>Pending</p>
+      <h2 id="pendingBookings">0</h2>
+    </div>
+
+    <div class="stat-card">
+      <p>Completed</p>
+      <h2 id="completedBookings">0</h2>
+    </div>
+  </section>
+
+  <section class="card" id="myBookings">
+    <h3>My Bookings</h3>
+    <p>View and track your service requests.</p>
+
+    <a href="booking.html" class="button"
+       style="background:#2563eb;color:white;">
+      + Book a Service
+    </a>
+
+    <div id="bookingMessage">Loading your bookings...</div>
+
+    <div id="bookingList"></div>
+  </section>
+
+  <section class="card">
+    <h3>Need a Service?</h3>
+    <p>
+      Find skilled professionals and request the service
+      you need.
+    </p>
+    <a href="browse-services.html" class="button"
+       style="background:#2563eb;color:white;">
+      Browse Professionals
+    </a>
+  </section>
+
+  <section class="card">
+    <h3>My Account</h3>
+    <p>Manage your Service Connect account.</p>
+    <p id="message"></p>
+    <button id="accountLogout" class="button"
+      style="background:#dc2626;color:white;">
+      Logout
+    </button>
+  </section>
+
+  <footer>
+    © 2026 Service Connect. All rights reserved.
+  </footer>
+
+</main>
+</div>
+
+<script type="module">
+import { supabase } from './supabase.js';
+
+const { data: { user }, error } =
+  await supabase.auth.getUser();
+
+if (error || !user) {
+  window.location.href = 'auth.html';
+} else {
+
+  const name =
+    user.user_metadata?.full_name || user.email;
+
+  document.getElementById('customerName').textContent =
+    'Welcome, ' + name;
+
+  async function loadBookings() {
+
+    const bookingList =
+      document.getElementById('bookingList');
+
+    const bookingMessage =
+      document.getElementById('bookingMessage');
+
+    bookingMessage.textContent = 'Loading your bookings...';
+
+    const { data, error } = await supabase
+      .from('bookings')
+      .select('*')
+      .eq('customer_id', user.id)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      bookingMessage.textContent = error.message;
+      return;
+    }
+
+    bookingList.innerHTML = '';
+    bookingMessage.textContent = '';
+
+    const bookings = data || [];
+
+    document.getElementById('totalBookings').textContent =
+      bookings.length;
+
+    document.getElementById('pendingBookings').textContent =
+      bookings.filter(b => b.status === 'pending').length;
+
+    document.getElementById('completedBookings').textContent =
+      bookings.filter(b => b.status === 'completed').length;
+
+    if (bookings.length === 0) {
+      bookingMessage.textContent =
+        'You have no bookings yet. Book your first service today!';
+      return;
+    }
+
+    bookings.forEach(booking => {
+
+      const card = document.createElement('div');
+      card.className = 'booking-card';
+
+      const description = document.createElement('p');
+      description.textContent =
+        'Service: ' + booking.service_description;
+
+      const location = document.createElement('p');
+      location.textContent =
+        'Location: ' + booking.service_location;
+
+      const date = document.createElement('p');
+      date.textContent =
+        'Booking date: ' + booking.booking_date;
+
+      const status = document.createElement('span');
+      status.className =
+        'status ' + booking.status;
+      status.textContent =
+        'Status: ' + booking.status;
+
+      card.append(description, location, date, status);
+
+      bookingList.appendChild(card);
+    });
+  }
+
+  await loadBookings();
+}
+
+async function logout() {
+  const { error } = await supabase.auth.signOut();
+
+  if (error) {
+    document.getElementById('message').textContent =
+      error.message;
+  } else {
+    window.location.href = 'auth.html';
+  }
+}
+
+document.getElementById('logoutButton').onclick = logout;
+document.getElementById('accountLogout').onclick = logout;
+
 </script>
 
 </body>
 </html>
+
+
+  
