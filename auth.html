@@ -215,7 +215,7 @@ if (mode === 'login') {
     .from('profiles')
     .select('role, is_admin')
     .eq('id', user.id)
-    .single();
+    .maybesingle();
 
   if (profileError || !profile) {
     message.textContent = 'Could not load your account profile: ' +
