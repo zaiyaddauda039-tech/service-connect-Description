@@ -1,129 +1,211 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Browse Services | Service Connect</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Browse Services | Service Connect</title>
 
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      margin: 0;
-      padding: 20px;
-      background: #f4f6f9;
-    }
-
-    h1 {
-      color: #123b63;
-    }
-
-    #search {
-      width: 100%;
-      padding: 12px;
-      margin: 15px 0;
-      box-sizing: border-box;
-      border: 1px solid #ccc;
-      border-radius: 7px;
-    }
-
-    .provider-card {
-      background: white;
-      padding: 18px;
-      margin: 15px 0;
-      border-radius: 10px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-    }
-
-    button {
-      background: #123b63;
-      color: white;
-      padding: 10px 16px;
-      border: none;
-      border-radius: 6px;
-    }
-  </style>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f3f6fb;
+ color:#17243b;
+}
+header{
+ background:#102b50;
+ color:white;
+ padding:20px;
+}
+header h2{margin:0 0 12px}
+header a{color:white;text-decoration:none;margin-right:18px}
+.container{max-width:1100px;margin:25px auto;padding:15px}
+h1{color:#123b63}
+#search{
+ width:100%;
+ padding:14px;
+ margin:15px 0;
+ border:1px solid #ccd5e1;
+ border-radius:8px;
+ font-size:16px;
+}
+.provider-grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+ gap:20px;
+}
+.provider-card{
+ background:white;
+ padding:20px;
+ border-radius:12px;
+ box-shadow:0 3px 12px rgba(0,0,0,.06);
+}
+.provider-card img{
+ width:85px;
+ height:85px;
+ border-radius:50%;
+ object-fit:cover;
+ background:#e5eaf1;
+}
+.provider-card h3{color:#123b63}
+.provider-card p{line-height:1.5;color:#526174}
+button{
+ background:#1674df;
+ color:white;
+ padding:12px 17px;
+ border:0;
+ border-radius:7px;
+ cursor:pointer;
+}
+button:hover{background:#105bb0}
+#providerList{margin-top:20px}
+</style>
 </head>
 
 <body>
 
-  <h1>Find a Service Provider</h1>
-  <p>Discover trusted service providers near you.</p>
+<header>
+ <h2>Service Connect</h2>
+ <nav>
+  <a href="index.html">Home</a>
+  <a href="customer-dashboard.html">Dashboard</a>
+  <a href="auth.html?mode=login">Login</a>
+ </nav>
+</header>
 
-  <input
-    type="text"
-    id="search"
-    placeholder="Search by business name, service or location"
-  >
+<div class="container">
 
-  <div id="providerList">
-    Loading providers...
-  </div>
+ <h1>Find a Service Provider</h1>
+ <p>Discover trusted professionals and businesses offering services near you.</p>
+
+ <input
+  type="text"
+  id="search"
+  placeholder="Search by business name, service, skills or location"
+ >
+
+ <div id="providerList">Loading providers...</div>
+
+</div>
+
 <script type="module">
-  import { supabase } from './supabase.js';
+import { supabase } from './supabase.js';
 
-  const providerList = document.getElementById('providerList');
-  const search = document.getElementById('search');
+const providerList = document.getElementById('providerList');
+const search = document.getElementById('search');
 
-  let providers = [];
+let providers = [];
 
-  async function loadProviders() {
-    const { data, error } = await supabase
-      .from('providers')
-      .select('business_name, description, location, experience_year, category_id')
-      .eq('verified', true);
+async function loadProviders(){
 
-    if (error) {
-      providerList.textContent = error.message;
-      return;
-    }
+ const {data,error} = await supabase
+  .from('providers')
+  .select(`
+   user_id,
+   business_name,
+   description,
+   location,
+   experience_year,
+   category_id,
+   profile_image_url,
+   skills,
+   service_categories(name)
+  `)
+  .eq('verified',true);
 
-    providers = data || [];
-    displayProviders(providers);
+ if(error){
+  providerList.textContent = 'Error loading providers: ' + error.message;
+  return;
+ }
+
+ providers = data || [];
+ displayProviders(providers);
+}
+
+function displayProviders(list){
+
+ providerList.innerHTML = '';
+
+ if(list.length===0){
+  providerList.textContent = 'No approved providers found.';
+  return;
+ }
+
+ const grid = document.createElement('div');
+ grid.className = 'provider-grid';
+
+ list.forEach(provider=>{
+
+  const card = document.createElement('div');
+  card.className = 'provider-card';
+
+  const image = document.createElement('img');
+  image.alt = 'Provider profile picture';
+
+  if(provider.profile_image_url){
+   image.src = provider.profile_image_url;
   }
 
-  function displayProviders(list) {
-    providerList.innerHTML = '';
+  const name = document.createElement('h3');
+  name.textContent = provider.business_name || 'Service Provider';
 
-    if (list.length === 0) {
-      providerList.textContent = 'No approved providers found yet.';
-      return;
-    }
+  const category = document.createElement('p');
+  category.textContent =
+   'Service: ' + (provider.service_categories?.name || 'General Services');
 
-    list.forEach(provider => {
-      const card = document.createElement('div');
-      card.className = 'provider-card';
+  const description = document.createElement('p');
+  description.textContent = provider.description || 'No description available.';
 
-      const name = document.createElement('h3');
-      name.textContent = provider.business_name;
+  const location = document.createElement('p');
+  location.textContent = 'Location: ' + (provider.location || 'Not provided');
 
-      const description = document.createElement('p');
-      description.textContent = provider.description;
+  const experience = document.createElement('p');
+  experience.textContent =
+   'Experience: ' + (provider.experience_year ?? 0) + ' years';
 
-      const location = document.createElement('p');
-      location.textContent = 'Location: ' + provider.location;
+  const button = document.createElement('button');
+  button.textContent = 'View Full Profile';
 
-      const experience = document.createElement('p');
-      experience.textContent =
-        'Experience: ' + provider.experience_year + ' years';
+  button.onclick = ()=>{
+   window.location.href =
+    'provider.html?id=' + encodeURIComponent(provider.user_id);
+  };
 
-      card.append(name, description, location, experience);
-      providerList.appendChild(card);
-    });
-  }
+  card.append(
+   image,
+   name,
+   category,
+   description,
+   location,
+   experience,
+   button
+  );
 
-  search.addEventListener('input', () => {
-    const term = search.value.toLowerCase();
+  grid.appendChild(card);
+ });
 
-    const filtered = providers.filter(provider =>
-      (provider.business_name || '').toLowerCase().includes(term) ||
-      (provider.description || '').toLowerCase().includes(term) ||
-      (provider.location || '').toLowerCase().includes(term)
-    );
+ providerList.appendChild(grid);
+}
 
-    displayProviders(filtered);
-  });
+search.addEventListener('input',()=>{
 
-  loadProviders();
+ const term = search.value.toLowerCase().trim();
+
+ const filtered = providers.filter(provider=>
+  (provider.business_name || '').toLowerCase().includes(term) ||
+  (provider.description || '').toLowerCase().includes(term) ||
+  (provider.location || '').toLowerCase().includes(term) ||
+  (provider.skills || '').toLowerCase().includes(term) ||
+  (provider.service_categories?.name || '').toLowerCase().includes(term)
+ );
+
+ displayProviders(filtered);
+});
+
+loadProviders();
 </script>
+
 </body>
 </html>
