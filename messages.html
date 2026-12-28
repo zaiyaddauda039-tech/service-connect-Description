@@ -83,72 +83,62 @@ const sendButton = document.getElementById('sendButton');
 let user = null;
 let selectedBooking = null;
 let conversations = [];
-
-const {data: {user: currentUser}, error: authError} =
-  await supabase.auth.getUser();
-
-if(authError || !currentUser){
-  window.location.href = 'auth.html?mode=login';
-}else{
-  user = currentUser;
-  await loadConversations();
-  subscribeToMessages();
-}
-}
-
-document.getElementById('logout').addEventListener('click',async e=>{
-  e.preventDefault();
-  await supabase.auth.signOut();
-  window.location.href='auth.html?mode=login';
-});
+let messageChannel = null;
 
 async function loadConversations(){
   conversationList.textContent = 'Loading conversations...';
 
-  const {data: bookings, error} = await supabase
-    .from('bookings')
-    .select('id, customer_id, service_description, status, created_at')
-    .eq('provider_id', user.id)
-    .order('created_at', {ascending: false});
+  try {
+    const { data: bookings, error } = await supabase
+      .from('bookings')
+      .select('id, customer_id, service_description, status, created_at')
+      .eq('provider_id', user.id)
+      .order('created_at', { ascending: false });
 
-  if(error){
-    conversationList.textContent = 'Error: ' + error.message;
-    return;
-  }
+    if(error){
+      conversationList.textContent = 'Error: ' + error.message;
+      return;
+    }
 
-  conversations = bookings || [];
-  conversationList.replaceChildren();
+    conversations = bookings || [];
+    conversationList.replaceChildren();
 
-  if(conversations.length === 0){
-    conversationList.textContent = 'No customer bookings yet.';
-    return;
-  }
+    if(conversations.length === 0){
+      conversationList.textContent = 'No customer bookings yet.';
+      return;
+    }
 
-  conversations.forEach(booking => {
-    const item = document.createElement('div');
-    item.className = 'conversation';
-    item.textContent = 'Customer conversation';
+    conversations.forEach(booking => {
+      const item = document.createElement('div');
+      item.className = 'conversation';
+      item.textContent = 'Customer conversation';
 
-    const details = document.createElement('p');
-    details.textContent =
-      booking.service_description + ' • ' + booking.status;
+      const details = document.createElement('p');
+      details.textContent =
+        booking.service_description + ' • ' + booking.status;
 
-    item.appendChild(details);
+      item.appendChild(details);
 
-    item.addEventListener('click', () => {
-      document.querySelectorAll('.conversation')
-        .forEach(c => c.classList.remove('active'));
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.conversation')
+          .forEach(c => c.classList.remove('active'));
 
-      item.classList.add('active');
-      openConversation(booking);
+        item.classList.add('active');
+        openConversation(booking);
+      });
+
+      conversationList.appendChild(item);
     });
 
-    conversationList.appendChild(item);
-  });
+  } catch(error) {
+    conversationList.textContent = 'Error: ' + error.message;
+  }
 }
 
 function subscribeToMessages(){
-  supabase
+  if(messageChannel) return;
+
+  messageChannel = supabase
     .channel('provider-messages-' + user.id)
     .on(
       'postgres_changes',
@@ -175,7 +165,7 @@ function subscribeToMessages(){
         }
       }
     )
-    .subscribe((status) => {
+    .subscribe(status => {
       notice.textContent =
         status === 'SUBSCRIBED'
           ? 'Live messaging connected.'
@@ -185,9 +175,7 @@ function subscribeToMessages(){
 
 async function openConversation(booking){
   selectedBooking = booking;
-  chatTitle.textContent =
-    'Customer – ' + booking.service_description;
-
+  chatTitle.textContent = 'Customer – ' + booking.service_description;
   await loadMessages();
 }
 
@@ -196,11 +184,11 @@ async function loadMessages(){
 
   chatBox.textContent = 'Loading messages...';
 
-  const {data, error} = await supabase
+  const { data, error } = await supabase
     .from('messages')
     .select('*')
     .eq('booking_id', selectedBooking.id)
-    .order('created_at', {ascending: true});
+    .order('created_at', { ascending: true });
 
   if(error){
     chatBox.textContent = 'Error: ' + error.message;
@@ -248,7 +236,7 @@ messageForm.addEventListener('submit', async e => {
   sendButton.disabled = true;
   notice.textContent = 'Sending...';
 
-  const {error} = await supabase
+  const { error } = await supabase
     .from('messages')
     .insert({
       booking_id: selectedBooking.id,
@@ -270,7 +258,16 @@ messageForm.addEventListener('submit', async e => {
   await loadMessages();
 });
 
-// Start the page
+document.getElementById('logout').addEventListener('click', async e => {
+  e.preventDefault();
+  await supabase.auth.signOut();
+  window.location.href = 'auth.html?mode=login';
+});
+
+// Start page once
+const { data: { user: currentUser }, error: authError } =
+  await supabase.auth.getUser();
+
 if(authError || !currentUser){
   window.location.href = 'auth.html?mode=login';
 }else{
@@ -279,6 +276,5 @@ if(authError || !currentUser){
   subscribeToMessages();
 }
 </script>
-
 </body>
 </html>
