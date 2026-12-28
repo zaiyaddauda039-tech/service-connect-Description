@@ -179,37 +179,50 @@
   };
 
     document.getElementById('loginButton').onclick = async () => {
-    const email = document.getElementById('loginEmail').value.trim();
-    const password = document.getElementById('loginPassword').value;
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
 
-    if (!email || !password) {
-      message.textContent = 'Enter your email and password.';
-      return;
-    }
+  if (!email || !password) {
+    message.textContent = 'Enter your email and password.';
+    return;
+  }
 
-    message.textContent = 'Logging in...';
+  message.textContent = 'Logging in...';
 
-    const { data,error } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    });
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password
+  });
 
-    if (error) {
-      message.textContent = error.message;
-    } else {
-      message.textContent = 'Login successful!';
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
 
-      const role = data.user.user_metadata?.role;
+  const user = data.user;
 
-if (role === 'customer') {
-  window.location.href = 'customer-dashboard.html';
-} else if (role === 'provider') {
-  window.location.href = 'provider-dashboard.html';
-} else {
-  window.location.href = 'index.html';
-}
-    }
-  };
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('role, is_admin')
+    .eq('id', user.id)
+    .single();
+
+  if (profileError || !profile) {
+    message.textContent = 'Could not load your account profile: ' +
+      (profileError?.message || 'Profile not found');
+    return;
+  }
+
+  message.textContent = 'Login successful!';
+
+  if (profile.is_admin === true) {
+    window.location.href = 'admin-dashboard.html';
+  } else if (profile.role === 'provider') {
+    window.location.href = 'provider-dashboard.html';
+  } else {
+    window.location.href = 'customer-dashboard.html';
+  }
+};
 </script>
 
 </body>
