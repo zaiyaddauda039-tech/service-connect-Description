@@ -1,0 +1,234 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Provider Profile | Service Connect</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f3f6fb;
+ color:#17243b;
+}
+header{
+ background:#102b50;
+ color:white;
+ padding:20px;
+}
+header a{color:white;text-decoration:none}
+.container{max-width:900px;margin:30px auto;padding:15px}
+.card{
+ background:white;
+ padding:24px;
+ border-radius:12px;
+ margin-bottom:20px;
+ box-shadow:0 3px 15px rgba(0,0,0,.06);
+}
+.profile{text-align:center}
+.profile img{
+ width:130px;
+ height:130px;
+ border-radius:50%;
+ object-fit:cover;
+ background:#e5eaf1;
+}
+h2,h3{color:#123d70}
+button{
+ background:#1674df;
+ color:white;
+ border:0;
+ padding:13px 20px;
+ border-radius:7px;
+ cursor:pointer;
+ margin:6px 5px 6px 0;
+}
+.info{
+ padding:12px 0;
+ border-bottom:1px solid #e5eaf1;
+}
+.label{font-weight:bold}
+a{color:#1674df}
+.documents a{display:block;margin:12px 0}
+#message{color:#d33}
+</style>
+</head>
+
+<body>
+
+<header>
+ <h2>Service Connect</h2>
+ <a href="browse-services.html">← Back to Browse Services</a>
+</header>
+
+<div class="container">
+
+ <div class="card profile">
+  <img id="profileImage" alt="Provider profile picture">
+  <h2 id="businessName">Loading provider...</h2>
+  <p id="category"></p>
+  <p id="location"></p>
+  <button id="bookButton">Book This Provider</button>
+  <p id="message"></p>
+ </div>
+
+ <div class="card">
+  <h3>About This Business</h3>
+  <p id="description">Loading...</p>
+ </div>
+
+ <div class="card">
+  <h3>Contact Information</h3>
+  <div class="info"><span class="label">Phone: </span><span id="phone"></span></div>
+  <div class="info"><span class="label">WhatsApp: </span><span id="whatsapp"></span></div>
+  <div class="info"><span class="label">Email: </span><span id="email"></span></div>
+  <div class="info"><span class="label">Business Address: </span><span id="address"></span></div>
+  <div class="info"><span class="label">Working Hours: </span><span id="hours"></span></div>
+ </div>
+
+ <div class="card">
+  <h3>Experience and Skills</h3>
+  <p><strong>Years of Experience:</strong> <span id="experience"></span></p>
+  <p><strong>Skills and Specializations:</strong></p>
+  <p id="skills"></p>
+ </div>
+
+ <div class="card documents">
+  <h3>CV and Professional Certificates</h3>
+  <div id="documents">Loading documents...</div>
+ </div>
+
+</div>
+
+<script type="module">
+import { supabase } from './supabase.js';
+
+const params = new URLSearchParams(window.location.search);
+const providerId = params.get('id');
+
+const message = document.getElementById('message');
+
+function show(id,value){
+ document.getElementById(id).textContent = value || 'Not provided';
+}
+
+function addDocument(container,label,url){
+ if(!url) return;
+
+ const link = document.createElement('a');
+ link.href = url;
+ link.target = '_blank';
+ link.rel = 'noopener noreferrer';
+ link.textContent = 'View ' + label;
+
+ container.appendChild(link);
+}
+
+async function loadProvider(){
+
+ if(!providerId){
+  message.textContent = 'Provider information is missing.';
+  return;
+ }
+
+ const {data,error} = await supabase
+  .from('providers')
+  .select(`
+   id,
+   user_id,
+   business_name,
+   category_id,
+   description,
+   experience_year,
+   location,
+   phone,
+   whatsapp,
+   contact_email,
+   cv_url,
+   certificates_url,
+   profile_image_url,
+   skills,
+   working_hours,
+   business_address,
+   verified,
+   service_categories(name)
+  `)
+  .eq('user_id',providerId)
+  .eq('verified',true)
+  .maybeSingle();
+
+ if(error){
+  message.textContent = error.message;
+  return;
+ }
+
+ if(!data){
+  message.textContent = 'Provider not found or not yet approved.';
+  document.getElementById('bookButton').hidden = true;
+  return;
+ }
+
+ show('businessName',data.business_name);
+ show('category',data.service_categories?.name);
+ show('location',data.location);
+ show('description',data.description);
+ show('phone',data.phone);
+ show('whatsapp',data.whatsapp);
+ show('email',data.contact_email);
+ show('address',data.business_address);
+ show('hours',data.working_hours);
+ show('experience',data.experience_year);
+ show('skills',data.skills);
+
+ const image = document.getElementById('profileImage');
+
+ if(data.profile_image_url){
+  image.src = data.profile_image_url;
+ }else{
+  image.hidden = true;
+ }
+
+ const documents = document.getElementById('documents');
+ documents.innerHTML = '';
+
+ addDocument(documents,'CV',data.cv_url);
+
+ const certificateUrls = String(data.certificates_url || '')
+  .split('\n')
+  .filter(Boolean);
+
+ certificateUrls.forEach((url,index)=>{
+  addDocument(documents,'Certificate ' + (index+1),url);
+ });
+
+ if(!documents.children.length){
+  documents.textContent = 'No documents uploaded yet.';
+ }
+
+ document.getElementById('bookButton').onclick = async()=>{
+
+  const {data:{user},error} = await supabase.auth.getUser();
+
+  if(error || !user){
+   window.location.href = 'auth.html?mode=login';
+   return;
+  }
+
+  if(user.id === data.user_id){
+   message.textContent = 'You cannot book your own services.';
+   return;
+  }
+
+  window.location.href =
+   'booking.html?provider=' + encodeURIComponent(data.user_id);
+ };
+}
+
+loadProvider();
+</script>
+
+</body>
+</html>
