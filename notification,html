@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Notifications | Service Connect</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f3f6fb;
+  color:#17243b;
+}
+header{
+  background:#102b50;
+  color:white;
+  padding:20px;
+}
+header a{
+  color:white;
+  text-decoration:none;
+  margin-right:15px;
+}
+main{
+  max-width:800px;
+  margin:30px auto;
+  padding:15px;
+}
+.panel{
+  background:white;
+  padding:20px;
+  border-radius:12px;
+}
+.notification{
+  padding:16px;
+  border-bottom:1px solid #e5e7eb;
+}
+.notification.unread{
+  background:#eaf2ff;
+}
+.notification p{
+  color:#64748b;
+}
+.notification small{
+  color:#64748b;
+}
+button{
+  background:#1455a0;
+  color:white;
+  border:0;
+  padding:9px 13px;
+  border-radius:6px;
+  cursor:pointer;
+}
+#notice{
+  color:#1455a0;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>Service Connect</h2>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="customer-dashboard.html">Customer Dashboard</a>
+    <a href="provider-dashboard.html">Provider Dashboard</a>
+    <a href="#" id="logout">Logout</a>
+  </nav>
+</header>
+
+<main>
+  <h1>Notifications</h1>
+  <p>View your latest booking and message alerts.</p>
+
+  <section class="panel">
+    <h3>My Notifications</h3>
+    <p id="notice">Loading notifications...</p>
+    <div id="notificationList"></div>
+  </section>
+</main>
+
+<script type="module">
+import { supabase } from './supabase.js';
+
+const notificationList =
+  document.getElementById('notificationList');
+
+const notice = document.getElementById('notice');
+
+const { data: { user }, error: authError } =
+  await supabase.auth.getUser();
+
+if(authError || !user){
+  window.location.href = 'auth.html?mode=login';
+}else{
+
+  async function loadNotifications(){
+
+    notice.textContent = 'Loading notifications...';
+    notificationList.replaceChildren();
+
+    const { data, error } = await supabase
+      .from('notifications')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending:false });
+
+    if(error){
+      notice.textContent = 'Error: ' + error.message;
+      return;
+    }
+
+    if(!data || data.length === 0){
+      notice.textContent = 'You have no notifications yet.';
+      return;
+    }
+
+    notice.textContent =
+      data.filter(n => !n.is_read).length +
+      ' unread notification(s).';
+
+    data.forEach(notification => {
+
+      const item = document.createElement('div');
+
+      item.className =
+        'notification' +
+        (notification.is_read ? '' : ' unread');
+
+      const title = document.createElement('strong');
+      title.textContent = notification.title;
+
+      const message = document.createElement('p');
+      message.textContent = notification.message;
+
+      const date = document.createElement('small');
+      date.textContent =
+        new Date(notification.created_at).toLocaleString();
+
+      item.append(title, message, date);
+
+      if(!notification.is_read){
+
+        const button = document.createElement('button');
+
+        button.textContent = 'Mark as read';
+
+        button.addEventListener('click', async () => {
+
+          button.disabled = true;
+
+          const { error } = await supabase
+            .from('notifications')
+            .update({ is_read:true })
+            .eq('id', notification.id)
+            .eq('user_id', user.id);
+
+          if(error){
+            notice.textContent = 'Error: ' + error.message;
+            button.disabled = false;
+            return;
+          }
+
+          await loadNotifications();
+        });
+
+        item.appendChild(button);
+      }
+
+      notificationList.appendChild(item);
+    });
+  }
+
+  await loadNotifications();
+
+  supabase
+    .channel('notifications-' + user.id)
+    .on(
+      'postgres_changes',
+      {
+        event:'INSERT',
+        schema:'public',
+        table:'notifications',
+        filter:'user_id=eq.' + user.id
+      },
+      loadNotifications
+    )
+    .subscribe();
+}
+
+document.getElementById('logout')
+.addEventListener('click', async e => {
+  e.preventDefault();
+  await supabase.auth.signOut();
+  window.location.href = 'auth.html?mode=login';
+});
+</script>
+
+</body>
+</html>
