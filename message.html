@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Messages | Service Connect</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#17243b}
+header{background:#102b50;color:white;padding:18px 20px}
+nav{display:flex;flex-wrap:wrap;gap:18px;margin-top:12px}
+nav a{color:white;text-decoration:none;font-size:14px}
+main{max-width:950px;margin:25px auto;padding:0 15px}
+.subtitle{color:#64748b}
+.layout{display:grid;grid-template-columns:300px 1fr;gap:15px;margin-top:20px}
+.panel{background:white;border-radius:12px;padding:15px;box-shadow:0 3px 12px #0000000a;min-width:0}
+.conversation{padding:13px;border-bottom:1px solid #e5e7eb;cursor:pointer;border-radius:7px;overflow-wrap:anywhere}
+.conversation:hover,.conversation.active{background:#eaf2ff}
+.conversation p{font-size:13px;color:#64748b;margin:5px 0}
+#chatTitle{margin-top:0}
+#chatBox{height:350px;overflow-y:auto;background:#f8fafc;padding:12px;border-radius:8px;margin:15px 0}
+.bubble{padding:10px 13px;border-radius:10px;margin:10px 0;max-width:85%;overflow-wrap:anywhere}
+.sent{background:#dceafe;margin-left:auto}
+.received{background:#e5e7eb;margin-right:auto}
+.bubble small{display:block;color:#64748b;margin-top:6px;font-size:11px}
+form{display:flex;gap:8px}
+input{flex:1;min-width:0;padding:12px;border:1px solid #cbd5e1;border-radius:7px}
+button{background:#1455a0;color:white;border:0;border-radius:7px;padding:12px 16px;cursor:pointer}
+button:disabled{opacity:.6}
+#notice{color:#1455a0;font-size:14px}
+.empty{color:#64748b;text-align:center;padding:25px}
+@media(max-width:650px){.layout{grid-template-columns:1fr}#chatBox{height:300px}}
+</style>
+</head>
+<body>
+
+<header>
+<h2>Service Connect</h2>
+<nav>
+<a href="provider-dashboard.html">Dashboard</a>
+<a href="profile.html">My Profile</a>
+<a href="provider-bookings.html">Bookings</a>
+<a href="messages.html">Messages</a>
+<a href="#" id="logout">Logout</a>
+</nav>
+</header>
+
+<main>
+<h1>Messages</h1>
+<p class="subtitle">Communicate with your customers about their bookings.</p>
+
+<div class="layout">
+<section class="panel">
+<h3>Conversations</h3>
+<div id="conversationList">Loading conversations...</div>
+</section>
+
+<section class="panel">
+<h3 id="chatTitle">Select a conversation</h3>
+<div id="chatBox">
+<div class="empty">Choose a customer conversation to view messages.</div>
+</div>
+<p id="notice"></p>
+<form id="messageForm">
+<input id="messageInput" type="text" placeholder="Type your message..." autocomplete="off" required>
+<button id="sendButton" type="submit">Send</button>
+</form>
+</section>
+</div>
+</main>
+
+<script type="module">
+import { supabase } from './supabase.js';
+
+const conversationList = document.getElementById('conversationList');
+const chatBox = document.getElementById('chatBox');
+const chatTitle = document.getElementById('chatTitle');
+const notice = document.getElementById('notice');
+const messageForm = document.getElementById('messageForm');
+const messageInput = document.getElementById('messageInput');
+const sendButton = document.getElementById('sendButton');
+
+let user = null;
+let selectedBooking = null;
+let conversations = [];
+
+const {data: {user: currentUser}, error: authError} =
+  await supabase.auth.getUser();
+
+if(authError || !currentUser){
+  window.location.href = 'auth.html?mode=login';
+}else{
+  user = currentUser;
+  await loadConversations();
+}
+
+document.getElementById('logout').addEventListener('click',async e=>{
+  e.preventDefault();
+  await supabase.auth.signOut();
+  window.location.href='auth.html?mode=login';
+});
+
+async function loadConversations(){
+  conversationList.textContent='Loading conversations...';
+
+  const {data: bookings,error}=await supabase
+    .from('bookings')
+    .select('id,customer_id,service_description,status')
+    .eq('provider_id',user.id)
+    .order('created_at',{ascending:false});
+
+  if(error){
+    conversationList.textContent='Error: '+error.message;
+    return;
+  }
+
+  const {data: messages,error: messageError}=await supabase
+    .from('messages')
+    .select('booking_id')
+    .eq('receiver_id',user.id);
+
+  if(messageError){
+    conversationList.textContent='Error loading messages: '+messageError.message;
+    return;
+  }
+
+  const bookingIds=new Set((messages||[]).map(m=>m.booking_id));
+  conversations=(bookings||[]).filter(b=>bookingIds.has(b.id));
+
+  conversationList.replaceChildren();
+
+  if(conversations.length===0){
+    conversationList.innerHTML='<div class="empty">No customer messages yet.</div>';
+    return;
+  }
+
+  conversations.forEach(booking=>{
+    const item=document.createElement('div');
+    item.className='conversation';
+    item.textContent='Customer conversation';
+
+    const details=document.createElement('p');
+    details.textContent=booking.service_description+' • '+booking.status;
+
+    item.appendChild(details);
+    item.addEventListener('click',()=>{
+      document.querySelectorAll('.conversation').forEach(c=>c.classList.remove('active'));
+      item.classList.add('active');
+      openConversation(booking);
+    });
+
+    conversationList.appendChild(item);
+  });
+}
+
+async function openConversation(booking){
+  selectedBooking=booking;
+  chatTitle.textContent='Customer – '+booking.service_description;
+  await loadMessages();
+}
+
+async function loadMessages(){
+  if(!selectedBooking)return;
+
+  chatBox.textContent='Loading messages...';
+
+  const {data,error}=await supabase
+    .from('messages')
+    .select('*')
+    .eq('booking_id',selectedBooking.id)
+    .order('created_at',{ascending:true});
+
+  if(error){
+    chatBox.textContent='Error: '+error.message;
+    return;
+  }
+
+  chatBox.replaceChildren();
+
+  if(!data || data.length===0){
+    chatBox.textContent='No messages yet.';
+    return;
+  }
+
+  data.forEach(msg=>{
+    const bubble=document.createElement('div');
+    bubble.className='bubble '+(msg.sender_id===user.id?'sent':'received');
+
+    const content=document.createElement('div');
+    content.textContent=msg.message;
+
+    const time=document.createElement('small');
+    time.textContent=new Date(msg.created_at).toLocaleString();
+
+    bubble.append(content,time);
+    chatBox.appendChild(bubble);
+  });
+
+  chatBox.scrollTop=chatBox.scrollHeight;
+}
+
+messageForm.addEventListener('submit',async e=>{
+  e.preventDefault();
+
+  const message=messageInput.value.trim();
+
+  if(!selectedBooking){
+    notice.textContent='Select a customer conversation first.';
+    return;
+  }
+
+  if(!message)return;
+
+  sendButton.disabled=true;
+  notice.textContent='Sending...';
+
+  const {error}=await supabase
+    .from('messages')
+    .insert({
+      booking_id:selectedBooking.id,
+      sender_id:user.id,
+      receiver_id:selectedBooking.customer_id,
+      message:message
+    });
+
+  sendButton.disabled=false;
+
+  if(error){
+    notice.textContent='Error: '+error.message;
+    return;
+  }
+
+  messageInput.value='';
+  notice.textContent='Message sent successfully.';
+  await loadMessages();
+});
+</script>
+
+</body>
+</html
