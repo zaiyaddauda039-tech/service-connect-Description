@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Complaint Management | Service Connect</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f3f6fb;
+ color:#17243b;
+}
+header{
+ background:#102b50;
+ color:white;
+ padding:18px 22px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:12px;
+}
+header a{color:white;text-decoration:none}
+main{padding:22px;max-width:1100px;margin:auto}
+.card{
+ background:white;
+ padding:20px;
+ margin:15px 0;
+ border-radius:12px;
+ box-shadow:0 2px 8px #00000010;
+}
+.complaint{
+ border:1px solid #e1e7ef;
+ padding:18px;
+ margin-top:15px;
+ border-radius:10px;
+}
+input,select,textarea{
+ width:100%;
+ padding:12px;
+ margin:8px 0;
+ border:1px solid #ccd5e0;
+ border-radius:7px;
+ font:inherit;
+}
+textarea{min-height:100px;resize:vertical}
+button{
+ padding:11px 16px;
+ border:0;
+ border-radius:7px;
+ background:#102b50;
+ color:white;
+ cursor:pointer;
+}
+button:disabled{opacity:.6;cursor:not-allowed}
+small{color:#64748b}
+#message{margin:12px 0}
+</style>
+</head>
+
+<body>
+
+<header>
+ <h2>Service Connect Admin</h2>
+ <nav>
+  <a href="admin-dashboard.html">Dashboard</a>
+  &nbsp; | &nbsp;
+  <a href="admin-complaints.html">Complaints</a>
+  &nbsp; | &nbsp;
+  <button id="logoutButton">Logout</button>
+ </nav>
+</header>
+
+<main>
+ <div class="card">
+  <h2>Complaint Management</h2>
+  <p>Review complaints submitted by customers and service providers.</p>
+  <p id="message">Checking administrator access...</p>
+  <button id="refreshButton">Refresh Complaints</button>
+ </div>
+
+ <div class="card">
+  <h2>All Complaints</h2>
+  <div id="complaintList">Loading complaints...</div>
+ </div>
+</main>
+
+<script type="module">
+import {supabase} from './supabase.js';
+
+const message=document.getElementById('message');
+const complaintList=document.getElementById('complaintList');
+
+let isAdmin=false;
+
+async function checkAdmin(){
+ const {data:{user},error}=await supabase.auth.getUser();
+
+ if(error || !user){
+  window.location.href='auth.html';
+  return;
+ }
+
+ const {data:profile,error:profileError}=await supabase
+  .from('profiles')
+  .select('is_admin')
+  .eq('id',user.id)
+  .maybeSingle();
+
+ if(profileError || !profile || profile.is_admin!==true){
+  document.body.innerHTML='<h2>Access denied. Administrators only.</h2>';
+  return;
+ }
+
+ isAdmin=true;
+ message.textContent='Administrator access confirmed.';
+ await loadComplaints();
+}
+
+async function loadComplaints(){
+ if(!isAdmin)return;
+
+ complaintList.textContent='Loading complaints...';
+
+ const {data:complaints,error}=await supabase
+  .from('complaints')
+  .select('*')
+  .order('created_at',{ascending:false});
+
+ if(error){
+  complaintList.textContent='Error loading complaints: '+error.message;
+  return;
+ }
+
+ if(!complaints || complaints.length===0){
+  complaintList.textContent='No complaints received yet.';
+  return;
+ }
+
+ const userIds=[...new Set(complaints.map(c=>c.user_id))];
+
+ const {data:profiles,error:profileError}=await supabase
+  .from('profiles')
+  .select('id,full_name,phone,role')
+  .in('id',userIds);
+
+ if(profileError){
+  complaintList.textContent='Could not load complaint submitter details: '+profileError.message;
+  return;
+ }
+
+ complaintList.innerHTML='';
+
+ complaints.forEach(c=>{
+  const profile=profiles?.find(p=>p.id===c.user_id);
+
+  const card=document.createElement('div');
+  card.className='complaint';
+
+  const title=document.createElement('h3');
+  title.textContent=c.subject;
+
+  const details=document.createElement('p');
+  details.textContent=c.description;
+
+  const person=document.createElement('p');
+  person.textContent='Submitted by: '+(profile?.full_name||'Unknown');
+
+  const phone=document.createElement('p');
+  phone.textContent='Phone: '+(profile?.phone||'Not provided');
+
+  const role=document.createElement('p');
+  role.textContent='Account type: '+(profile?.role||'Unknown');
+
+  const category=document.createElement('p');
+  category.textContent='Category: '+c.category;
+
+  const statusLabel=document.createElement('label');
+  statusLabel.textContent='Complaint status';
+
+  const status=document.createElement('select');
+
+  ['pending','under_review','resolved'].forEach(value=>{
+   const option=document.createElement('option');
+   option.value=value;
+   option.textContent=value.replace('_',' ').toUpperCase();
+   status.appendChild(option);
+  });
+
+  status.value=c.status;
+
+  const responseLabel=document.createElement('label');
+  responseLabel.textContent='Administrator response';
+
+  const response=document.createElement('textarea');
+  response.placeholder='Write your response to the user...';
+  response.value=c.admin_response||'';
+
+  const date=document.createElement('small');
+  date.textContent='Submitted: '+new Date(c.created_at).toLocaleString();
+
+  const save=document.createElement('button');
+  save.textContent='Save Update';
+
+  save.onclick=async()=>{
+   save.disabled=true;
+   save.textContent='Saving...';
+
+   const {error}=await supabase
+    .from('complaints')
+    .update({
+     status:status.value,
+     admin_response:response.value.trim(),
+     updated_at:new Date().toISOString()
+    })
+    .eq('id',c.id);
+
+   if(error){
+    alert('Could not update complaint: '+error.message);
+    save.disabled=false;
+    save.textContent='Save Update';
+    return;
+   }
+
+   alert('Complaint updated successfully.');
+   await loadComplaints();
+  };
+
+  card.append(
+   title,details,person,phone,role,category,
+   statusLabel,status,responseLabel,response,
+   date,document.createElement('br'),save
+  );
+
+  complaintList.appendChild(card);
+ });
+}
+
+document.getElementById('refreshButton').onclick=loadComplaints;
+
+document.getElementById('logoutButton').onclick=async()=>{
+ await supabase.auth.signOut();
+ window.location.href='auth.html';
+};
+
+checkAdmin();
+</script>
+
+</body>
+</html>
