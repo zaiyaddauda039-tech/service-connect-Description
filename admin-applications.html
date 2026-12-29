@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Provider Applications | Service Connect</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f3f6fb;
+ color:#17243b;
+}
+header{
+ background:#102b50;
+ color:white;
+ padding:18px 22px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:12px;
+}
+header a{color:white;text-decoration:none}
+main{max-width:1100px;margin:auto;padding:20px}
+.card{
+ background:white;
+ padding:20px;
+ border-radius:12px;
+ margin:15px 0;
+ box-shadow:0 2px 8px #00000010;
+}
+input,select{
+ padding:12px;
+ border:1px solid #ccd5e0;
+ border-radius:7px;
+ width:100%;
+ margin:8px 0;
+}
+button{
+ padding:11px 16px;
+ border:0;
+ border-radius:7px;
+ cursor:pointer;
+ color:white;
+ background:#102b50;
+ margin:5px;
+}
+.approve{background:#16834a}
+.reject{background:#c62828}
+.provider{
+ background:white;
+ border:1px solid #dce3ed;
+ padding:18px;
+ border-radius:10px;
+ margin:15px 0;
+}
+.provider img{
+ width:110px;
+ height:110px;
+ object-fit:cover;
+ border-radius:10px;
+}
+.provider p{line-height:1.5;overflow-wrap:anywhere}
+.status{
+ font-weight:bold;
+ text-transform:uppercase;
+}
+.documents a{
+ display:inline-block;
+ margin:8px 12px 8px 0;
+ color:#1763b1;
+}
+#message{margin:12px 0}
+</style>
+</head>
+
+<body>
+
+<header>
+ <h2>Provider Applications</h2>
+ <nav>
+  <a href="admin-dashboard.html">Dashboard</a>
+  &nbsp; | &nbsp;
+  <a href="admin-complaints.html">Complaints</a>
+  &nbsp; | &nbsp;
+  <button id="logoutButton">Logout</button>
+ </nav>
+</header>
+
+<main>
+
+ <div class="card">
+  <h2>Manage Provider Applications</h2>
+  <p>Review provider details and make approval decisions.</p>
+  <p id="message">Checking administrator access...</p>
+
+  <input
+   type="search"
+   id="searchInput"
+   placeholder="Search by business name, provider name or location..."
+  >
+
+  <select id="statusFilter">
+   <option value="all">All Applications</option>
+   <option value="pending">Pending</option>
+   <option value="approved">Approved</option>
+   <option value="rejected">Rejected</option>
+  </select>
+
+  <button id="refreshButton">Refresh Applications</button>
+ </div>
+
+ <div id="applicationList">
+  Loading applications...
+ </div>
+
+</main>
+
+<script type="module">
+import {supabase} from './supabase.js';
+
+const message=document.getElementById('message');
+const applicationList=document.getElementById('applicationList');
+const searchInput=document.getElementById('searchInput');
+const statusFilter=document.getElementById('statusFilter');
+
+let isAdmin=false;
+let applications=[];
+let profiles=[];
+let categories=[];
+
+async function checkAdmin(){
+
+ const {data:{user},error}=await supabase.auth.getUser();
+
+ if(error || !user){
+  window.location.href='auth.html';
+  return;
+ }
+
+ const {data:profile,error:profileError}=await supabase
+  .from('profiles')
+  .select('is_admin')
+  .eq('id',user.id)
+  .maybeSingle();
+
+ if(profileError || !profile || profile.is_admin!==true){
+  document.body.innerHTML=
+   '<h2>Access denied. Administrators only.</h2>';
+  return;
+ }
+
+ isAdmin=true;
+ message.textContent='Administrator access confirmed.';
+
+ await loadApplications();
+}
+
+async function loadApplications(){
+
+ if(!isAdmin)return;
+
+ applicationList.textContent='Loading applications...';
+
+ const [providerResult,profileResult,categoryResult]=
+ await Promise.all([
+
+  supabase.from('providers')
+   .select('*')
+   .order('created_at',{ascending:false}),
+
+  supabase.from('profiles')
+   .select('id,full_name,phone,role'),
+
+  supabase.from('service_categories')
+   .select('*')
+ ]);
+
+ if(providerResult.error){
+  applicationList.textContent=
+   'Could not load applications: '+providerResult.error.message;
+  return;
+ }
+
+ if(profileResult.error){
+  applicationList.textContent=
+   'Could not load provider profiles: '+profileResult.error.message;
+  return;
+ }
+
+ applications=providerResult.data||[];
+ profiles=profileResult.data||[];
+ categories=categoryResult.data||[];
+
+ renderApplications();
+}
+
+function renderApplications(){
+
+ applicationList.innerHTML='';
+
+ const search=searchInput.value.trim().toLowerCase();
+ const filter=statusFilter.value;
+
+ const filtered=applications.filter(p=>{
+
+  const profile=profiles.find(x=>x.id===p.id);
+
+  const status=p.application_status||
+   (p.verified?'approved':'pending');
+
+  const text=[
+   p.business_name,
+   p.location,
+   p.description,
+   profile?.full_name
+  ].join(' ').toLowerCase();
+
+  return text.includes(search)&&
+   (filter==='all'||status===filter);
+ });
+
+ if(filtered.length===0){
+  applicationList.textContent='No matching applications found.';
+  return;
+ }
+
+ filtered.forEach(p=>{
+
+  const profile=profiles.find(x=>x.id===p.id);
+  const category=categories.find(x=>x.id===p.category_id);
+
+  const status=p.application_status||
+   (p.verified?'approved':'pending');
+
+  const card=document.createElement('div');
+  card.className='provider';
+
+  const heading=document.createElement('h2');
+  heading.textContent=p.business_name||'Unnamed Business';
+
+  const statusText=document.createElement('p');
+  statusText.className='status';
+  statusText.textContent='Application Status: '+status;
+
+  const image=document.createElement('img');
+
+  if(p.profile_image_url){
+   image.src=p.profile_image_url;
+   image.alt='Provider profile';
+   image.onerror=()=>image.style.display='none';
+  }else{
+   image.style.display='none';
+  }
+
+  const details=document.createElement('div');
+
+  function addDetail(label,value){
+   const item=document.createElement('p');
+   const strong=document.createElement('strong');
+   strong.textContent=label+': ';
+   item.append(strong,document.createTextNode(value||'Not provided'));
+   details.appendChild(item);
+  }
+
+  addDetail('Full Name',profile?.full_name);
+  addDetail('Phone',p.phone||profile?.phone);
+  addDetail('Business Name',p.business_name);
+  addDetail('Email',p.contact_email);
+  addDetail('Category',category?.name||p.category_id);
+  addDetail('Location',p.location);
+  addDetail('Business Address',p.business_address);
+  addDetail('WhatsApp',p.whatsapp);
+  addDetail('Experience',p.experience_year+' years');
+  addDetail('Skills',p.skills);
+  addDetail('Working Hours',p.working_hours);
+  addDetail('Description',p.description);
+  addDetail('Submitted',p.created_at?
+   new Date(p.created_at).toLocaleString():'Unknown');
+
+  const documents=document.createElement('div');
+  documents.className='documents';
+
+  function addDocument(label,url){
+   if(!url)return;
+
+   const link=document.createElement('a');
+   link.href=url;
+   link.target='_blank';
+   link.rel='noopener noreferrer';
+   link.textContent='View '+label;
+   documents.appendChild(link);
+  }
+
+  addDocument('CV',p.cv_url);
+  addDocument('Certificates',p.certificates_url);
+
+  const buttons=document.createElement('div');
+
+  if(status==='pending'){
+
+   const approve=document.createElement('button');
+   approve.className='approve';
+   approve.textContent='Approve Application';
+
+   approve.onclick=()=>updateApplication(p,'approved',approve);
+
+   const reject=document.createElement('button');
+   reject.className='reject';
+   reject.textContent='Reject Application';
+
+   reject.onclick=()=>updateApplication(p,'rejected',reject);
+
+   buttons.append(approve,reject);
+
+  }else if(status==='rejected'){
+
+   const approve=document.createElement('button');
+   approve.className='approve';
+   approve.textContent='Approve Application';
+
+   approve.onclick=()=>updateApplication(p,'approved',approve);
+   buttons.appendChild(approve);
+
+  }else{
+
+   const reject=document.createElement('button');
+   reject.className='reject';
+   reject.textContent='Revoke Approval';
+
+   reject.onclick=()=>updateApplication(p,'rejected',reject);
+   buttons.appendChild(reject);
+  }
+
+  card.append(
+   image,heading,statusText,details,documents,buttons
+  );
+
+  applicationList.appendChild(card);
+ });
+}
+
+async function updateApplication(provider,newStatus,button){
+
+ const action=newStatus==='approved'?'approve':'reject';
+
+ if(!confirm('Are you sure you want to '+action+
+  ' this provider application?'))return;
+
+ button.disabled=true;
+ button.textContent='Updating...';
+
+ const {error}=await supabase
+  .from('providers')
+  .update({
+   application_status:newStatus,
+   verified:newStatus==='approved'
+  })
+  .eq('id',provider.id);
+
+ if(error){
+  alert('Could not update application: '+error.message);
+  button.disabled=false;
+  button.textContent=
+   newStatus==='approved'?'Approve Application':'Reject Application';
+  return;
+ }
+
+ alert('Provider application updated successfully.');
+ await loadApplications();
+}
+
+searchInput.addEventListener('input',renderApplications);
+statusFilter.addEventListener('change',renderApplications);
+
+document.getElementById('refreshButton').onclick=loadApplications;
+
+document.getElementById('logoutButton').onclick=async()=>{
+ await supabase.auth.signOut();
+ window.location.href='auth.html';
+};
+
+checkAdmin();
+</script>
+
+</body>
+</html>
