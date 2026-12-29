@@ -7,6 +7,7 @@
 
 <style>
 *{box-sizing:border-box}
+
 body{
  margin:0;
  padding:20px;
@@ -14,21 +15,25 @@ body{
  background:#f3f6fb;
  color:#17243b;
 }
+
 .container{
- max-width:600px;
+ max-width:650px;
  margin:30px auto;
  background:white;
  padding:28px;
  border-radius:12px;
  box-shadow:0 3px 15px rgba(0,0,0,.07);
 }
-h1{color:#102b50}
+
+h1,h2{color:#102b50}
 p{color:#64748b}
+
 label{
  display:block;
  margin-top:17px;
  font-weight:bold;
 }
+
 input,select,textarea{
  width:100%;
  padding:13px;
@@ -37,10 +42,15 @@ input,select,textarea{
  border-radius:7px;
  font-size:15px;
 }
-textarea{min-height:130px;resize:vertical}
+
+textarea{
+ min-height:130px;
+ resize:vertical;
+}
+
 button{
  width:100%;
- margin-top:22px;
+ margin-top:18px;
  padding:14px;
  background:#102b50;
  color:white;
@@ -50,47 +60,84 @@ button{
  font-weight:bold;
  cursor:pointer;
 }
+
 button:disabled{opacity:.6}
-#message{margin-top:15px;font-weight:bold}
+
+#message{
+ margin-top:15px;
+ font-weight:bold;
+}
+
 .back{
  display:inline-block;
  margin-bottom:15px;
  color:#2563eb;
  text-decoration:none;
 }
+
+.complaint-card{
+ background:#f8fafc;
+ border:1px solid #e2e8f0;
+ padding:15px;
+ border-radius:9px;
+ margin-top:15px;
+ overflow-wrap:anywhere;
+}
+
+.complaint-card h3{color:#102b50}
+.complaint-card p{line-height:1.5}
+
+.status{
+ font-weight:bold;
+ color:#2563eb;
+}
+
 </style>
 </head>
 
 <body>
+
 <div class="container">
 
 <a href="index.html" class="back">← Back to Home</a>
 
 <h1>Submit a Complaint</h1>
+
 <p>Tell us about the problem you experienced. Our support team will review it.</p>
 
 <form id="complaintForm">
 
 <label for="category">Complaint Category</label>
+
 <select id="category" required>
- <option value="">Select category</option>
- <option value="Provider issue">Provider issue</option>
- <option value="Customer issue">Customer issue</option>
- <option value="Booking problem">Booking problem</option>
- <option value="Payment problem">Payment problem</option>
- <option value="Account problem">Account problem</option>
- <option value="Fraud or suspicious activity">Fraud or suspicious activity</option>
- <option value="Other">Other</option>
+<option value="">Select category</option>
+<option value="Provider issue">Provider issue</option>
+<option value="Customer issue">Customer issue</option>
+<option value="Booking problem">Booking problem</option>
+<option value="Payment problem">Payment problem</option>
+<option value="Account problem">Account problem</option>
+<option value="Fraud or suspicious activity">Fraud or suspicious activity</option>
+<option value="Other">Other</option>
 </select>
 
 <label for="subject">Complaint Subject</label>
-<input id="subject" type="text"
- placeholder="Briefly describe the issue" required maxlength="150">
+
+<input
+id="subject"
+type="text"
+placeholder="Briefly describe the issue"
+required
+maxlength="150"
+>
 
 <label for="description">Full Complaint Details</label>
-<textarea id="description"
- placeholder="Explain what happened and provide relevant details..."
- required maxlength="5000"></textarea>
+
+<textarea
+id="description"
+placeholder="Explain what happened and provide relevant details..."
+required
+maxlength="5000"
+></textarea>
 
 <button type="submit" id="submitButton">
 Submit Complaint
@@ -99,119 +146,209 @@ Submit Complaint
 <p id="message"></p>
 
 </form>
+
 </div>
- <div class="card">
-  <h2>My Complaint History</h2>
-  <p>Track your complaints and read administrator responses.</p>
-  <button type="button" id="refreshComplaints">Refresh History</button>
-  <div id="myComplaintList">Loading your complaints...</div>
+
+<div class="container">
+
+<h2>My Complaint History</h2>
+
+<p>Track your complaints and read administrator responses.</p>
+
+<button type="button" id="refreshComplaints">
+Refresh History
+</button>
+
+<div id="myComplaintList">
+Loading your complaints...
+</div>
+
 </div>
 
 <script type="module">
+
 import {supabase} from './supabase.js';
 
-const form=document.getElementById('complaintForm');
-const message=document.getElementById('message');
-const submitButton=document.getElementById('submitButton');
-const myComplaintList=document.getElementById('myComplaintList');
+const form = document.getElementById('complaintForm');
+const message = document.getElementById('message');
+const submitButton = document.getElementById('submitButton');
+const myComplaintList = document.getElementById('myComplaintList');
 
-const {data:{user},error:authError}=
- await supabase.auth.getUser();
+let user = null;
+
+const {data, error:authError} = await supabase.auth.getUser();
+
+user = data?.user || null;
 
 if(authError || !user){
- message.textContent='Please log in to continue.';
- submitButton.disabled=true;
- myComplaintList.textContent='Please log in to view your complaints.';
+
+ message.textContent = 'Please log in to continue.';
+ submitButton.disabled = true;
+
+ myComplaintList.textContent =
+ 'Please log in to view your complaints.';
+
  setTimeout(()=>{
-  window.location.href='auth.html';
+  window.location.href = 'auth.html';
  },2000);
+
 }else{
+
  await loadMyComplaints();
+
 }
 
 async function loadMyComplaints(){
- myComplaintList.textContent='Loading your complaints...';
 
- const {data:complaints,error}=await supabase
-  .from('complaints')
-  .select('id,subject,category,description,status,admin_response,created_at')
-  .eq('user_id',user.id)
-  .order('created_at',{ascending:false});
+ myComplaintList.textContent = 'Loading your complaints...';
+
+ const {data:complaints,error} = await supabase
+ .from('complaints')
+ .select('id,subject,category,description,status,admin_response,created_at')
+ .eq('user_id',user.id)
+ .order('created_at',{ascending:false});
 
  if(error){
-  myComplaintList.textContent='Error: '+error.message;
+  myComplaintList.textContent = 'Error: '+error.message;
   return;
  }
 
- if(!complaints || complaints.length===0){
-  myComplaintList.textContent='No complaints submitted yet.';
+ if(!complaints || complaints.length === 0){
+  myComplaintList.textContent = 'No complaints submitted yet.';
   return;
  }
 
- myComplaintList.innerHTML='';
+ myComplaintList.innerHTML = '';
 
  complaints.forEach(c=>{
-  const card=document.createElement('div');
-  card.className='card';
 
-  const title=document.createElement('h3');
-  title.textContent=c.subject;
+  const card = document.createElement('div');
+  card.className = 'complaint-card';
 
-  const details=document.createElement('p');
-  details.textContent=c.description;
+  const title = document.createElement('h3');
+  title.textContent = c.subject;
 
-  const status=document.createElement('p');
-  status.textContent='Status: '+c.status.replace('_',' ').toUpperCase();
+  const category = document.createElement('p');
+  category.textContent = 'Category: '+c.category;
 
-  const response=document.createElement('p');
-  response.textContent='Admin Response: '+(c.admin_response || 'No response yet.');
+  const details = document.createElement('p');
+  details.textContent = c.description;
 
-  const date=document.createElement('small');
-  date.textContent='Submitted: '+new Date(c.created_at).toLocaleString();
+  const status = document.createElement('p');
+  status.className = 'status';
+  status.textContent =
+   'Status: '+(c.status || 'pending').replace('_',' ').toUpperCase();
 
-  card.append(title,details,status,response,date);
+  const response = document.createElement('p');
+  response.textContent =
+   'Admin Response: '+(c.admin_response || 'No response yet.');
+
+  const date = document.createElement('small');
+  date.textContent =
+   'Submitted: '+new Date(c.created_at).toLocaleString();
+
+  card.append(
+   title,
+   category,
+   details,
+   status,
+   response,
+   date
+  );
+
   myComplaintList.appendChild(card);
+
  });
+
 }
 
 form.addEventListener('submit',async(e)=>{
+
  e.preventDefault();
+
  if(!user)return;
 
- const category=document.getElementById('category').value;
- const subject=document.getElementById('subject').value.trim();
- const description=document.getElementById('description').value.trim();
+ const category = document.getElementById('category').value;
+ const subject = document.getElementById('subject').value.trim();
+ const description = document.getElementById('description').value.trim();
 
  if(!category || !subject || !description){
-  message.textContent='Please complete all fields.';
+
+  message.textContent = 'Please complete all fields.';
   return;
+
  }
 
- submitButton.disabled=true;
- submitButton.textContent='Submitting...';
+ submitButton.disabled = true;
+ submitButton.textContent = 'Submitting...';
+ message.textContent = '';
 
- const {error}=await supabase.from('complaints').insert({
-  user_id:user.id,
-  category,
-  subject,
-  description
- });
+ try{
 
- if(error){
-  message.textContent='Error: '+error.message;
-  submitButton.disabled=false;
-  submitButton.textContent='Submit Complaint';
-  return;
+  // Save complaint first
+
+  const {error:saveError} = await supabase
+   .from('complaints')
+   .insert({
+    user_id:user.id,
+    category:category,
+    subject:subject,
+    description:description
+   });
+
+  if(saveError){
+   throw saveError;
+  }
+
+  // Send email notification to admin
+
+  const {data:emailData,error:emailError} =
+   await supabase.functions.invoke(
+    'notify-admin-complaint',
+    {
+     body:{
+      category:category,
+      subject:subject,
+      description:description
+     }
+    }
+   );
+
+  form.reset();
+
+  await loadMyComplaints();
+
+  if(emailError || emailData?.error){
+
+   message.textContent =
+    'Complaint saved, but admin email notification failed.';
+
+   console.error(emailError || emailData.error);
+
+  }else{
+
+   message.textContent =
+    'Complaint submitted successfully! Admin has been notified.';
+
+  }
+
+ }catch(error){
+
+  message.textContent = 'Error: '+error.message;
+  console.error(error);
+
+ }finally{
+
+  submitButton.disabled = false;
+  submitButton.textContent = 'Submit Complaint';
+
  }
 
- message.textContent='Complaint submitted successfully!';
- form.reset();
- submitButton.disabled=false;
- submitButton.textContent='Submit Complaint';
- await loadMyComplaints();
 });
 
-document.getElementById('refreshComplaints').onclick=loadMyComplaints;
+document.getElementById('refreshComplaints').onclick =
+ loadMyComplaints;
+
 </script>
 
 </body>
