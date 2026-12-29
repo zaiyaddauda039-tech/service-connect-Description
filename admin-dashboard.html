@@ -296,6 +296,7 @@ async function loadDashboard(){
  await loadApplications();
  await loadAdminBookings();
  await loadActivity();
+ await loadcomplaints();
 
  $('statusMessage').textContent='Dashboard updated.';
 }
@@ -600,7 +601,120 @@ async function loadActivity(){
   container.appendChild(item);
  });
 }
+async function loadComplaints(){
 
+ const {data: complaints,error}=await supabase
+  .from('complaints')
+  .select('*')
+  .order('created_at',{ascending:false});
+
+ let section=document.getElementById('complaintSection');
+
+ if(!section){
+  section=document.createElement('section');
+  section.id='complaintSection';
+  section.className='card';
+  document.body.insertBefore(section,document.querySelector('script[type="module"]'));
+ }
+
+ section.innerHTML='<h2>Complaint Management</h2>';
+
+ if(error){
+  section.textContent='Could not load complaints: '+error.message;
+  return;
+ }
+
+ if(!complaints || complaints.length===0){
+  section.innerHTML+='<p>No complaints received yet.</p>';
+  return;
+ }
+
+ const userIds=[...new Set(complaints.map(c=>c.user_id))];
+
+ const {data: profiles}=await supabase
+  .from('profiles')
+  .select('id,full_name,phone,role')
+  .in('id',userIds);
+
+ complaints.forEach(c=>{
+
+  const profile=profiles?.find(p=>p.id===c.user_id);
+
+  const card=document.createElement('div');
+  card.className='card';
+
+  const heading=document.createElement('h3');
+  heading.textContent=c.subject;
+
+  const sender=document.createElement('p');
+  sender.textContent='Submitted by: '+(profile?.full_name || 'Unknown user');
+
+  const contact=document.createElement('p');
+  contact.textContent='Phone: '+(profile?.phone || 'Not provided');
+
+  const category=document.createElement('p');
+  category.textContent='Category: '+c.category;
+
+  const description=document.createElement('p');
+  description.textContent=c.description;
+
+  const status=document.createElement('p');
+  status.textContent='Status: '+c.status;
+
+  const date=document.createElement('small');
+  date.textContent=new Date(c.created_at).toLocaleString();
+
+  const select=document.createElement('select');
+
+  ['pending','under_review','resolved'].forEach(value=>{
+   const option=document.createElement('option');
+   option.value=value;
+   option.textContent=value.replace('_',' ').toUpperCase();
+   if(c.status===value) option.selected=true;
+   select.appendChild(option);
+  });
+
+  const response=document.createElement('textarea');
+  response.placeholder='Write your response to the user...';
+  response.value=c.admin_response || '';
+  response.style.width='100%';
+  response.style.marginTop='10px';
+
+  const save=document.createElement('button');
+  save.textContent='Save Response';
+
+  save.onclick=async()=>{
+   save.disabled=true;
+   save.textContent='Saving...';
+
+   const {error}=await supabase
+    .from('complaints')
+    .update({
+     status:select.value,
+     admin_response:response.value.trim(),
+     updated_at:new Date().toISOString()
+    })
+    .eq('id',c.id);
+
+   if(error){
+    alert('Error: '+error.message);
+    save.disabled=false;
+    save.textContent='Save Response';
+   }else{
+    alert('Complaint updated successfully!');
+    loadComplaints();
+   }
+  };
+
+  card.append(
+   heading,sender,contact,category,description,
+   status,date,document.createElement('br'),
+   select,response,save
+  );
+
+  section.appendChild(card);
+ });
+}
 $('providerSearch').addEventListener('input',()=>{
  const search=$('providerSearch').value.toLowerCase();
 
