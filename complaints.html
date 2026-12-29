@@ -100,6 +100,12 @@ Submit Complaint
 
 </form>
 </div>
+ <div class="card">
+  <h2>My Complaint History</h2>
+  <p>Track your complaints and read administrator responses.</p>
+  <button type="button" id="refreshComplaints">Refresh History</button>
+  <div id="myComplaintList">Loading your complaints...</div>
+</div>
 
 <script type="module">
 import {supabase} from './supabase.js';
