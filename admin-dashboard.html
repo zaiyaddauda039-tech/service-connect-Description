@@ -278,23 +278,35 @@ async function startDashboard(){
 }
 
 async function loadDashboard(){
- $('statusMessage').textContent='Updating dashboard...';
+ try {
+  $('statusMessage').textContent='Loading profiles...';
+  await loadProfiles();
 
- await Promise.all([
-  loadProfiles(),
-  loadProviders(),
-  loadBookings()
- ]);
+  $('statusMessage').textContent='Loading providers...';
+  await loadProviders();
 
- await loadStatistics();
- await loadApplications();
- await loadAdminBookings();
- await loadActivity();
- await loadComplaints();
+  $('statusMessage').textContent='Loading bookings...';
+  await loadBookings();
 
- $('statusMessage').textContent='Dashboard updated.';
+  $('statusMessage').textContent='Calculating statistics...';
+  await loadStatistics();
+
+  $('statusMessage').textContent='Loading applications...';
+  await loadApplications();
+
+  $('statusMessage').textContent='Loading activity...';
+  await loadActivity();
+
+  $('statusMessage').textContent='Loading complaints...';
+  await loadComplaints();
+
+  $('statusMessage').textContent='Dashboard updated.';
+
+ } catch(error) {
+  $('statusMessage').textContent='Dashboard error: '+error.message;
+  console.error(error);
+ }
 }
-
 async function loadProfiles(){
  const {data,error}=await supabase
   .from('profiles')
