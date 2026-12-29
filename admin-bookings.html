@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>All Bookings | Service Connect</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f3f6fb;
+ color:#17243b;
+}
+header{
+ background:#102b50;
+ color:white;
+ padding:18px 22px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:12px;
+}
+header a{color:white;text-decoration:none}
+main{max-width:1100px;margin:auto;padding:20px}
+.card{
+ background:white;
+ padding:20px;
+ border-radius:12px;
+ margin:15px 0;
+ box-shadow:0 2px 8px #00000010;
+}
+input,select{
+ width:100%;
+ padding:12px;
+ margin:8px 0;
+ border:1px solid #ccd5e0;
+ border-radius:7px;
+}
+button{
+ padding:11px 16px;
+ border:0;
+ border-radius:7px;
+ background:#102b50;
+ color:white;
+ cursor:pointer;
+}
+.booking{
+ background:white;
+ border:1px solid #dce3ed;
+ padding:18px;
+ border-radius:10px;
+ margin:15px 0;
+}
+.booking p{line-height:1.5;overflow-wrap:anywhere}
+.status{
+ font-weight:bold;
+ text-transform:uppercase;
+}
+#message{margin:12px 0}
+</style>
+</head>
+
+<body>
+
+<header>
+ <h2>All Customer Bookings</h2>
+ <nav>
+  <a href="admin-dashboard.html">Dashboard</a>
+  &nbsp; | &nbsp;
+  <a href="admin-applications.html">Applications</a>
+  &nbsp; | &nbsp;
+  <a href="admin-complaints.html">Complaints</a>
+  &nbsp; | &nbsp;
+  <button id="logoutButton">Logout</button>
+ </nav>
+</header>
+
+<main>
+
+ <div class="card">
+  <h2>Booking Management</h2>
+  <p>Monitor all bookings across Service Connect.</p>
+
+  <p id="message">Checking administrator access...</p>
+
+  <input
+   type="search"
+   id="bookingSearch"
+   placeholder="Search customer, provider or service..."
+  >
+
+  <select id="statusFilter">
+   <option value="all">All Booking Statuses</option>
+   <option value="pending">Pending</option>
+   <option value="accepted">Accepted</option>
+   <option value="completed">Completed</option>
+   <option value="cancelled">Cancelled</option>
+   <option value="rejected">Rejected</option>
+  </select>
+
+  <button id="refreshButton">Refresh Bookings</button>
+ </div>
+
+ <div id="bookingList">
+  Loading bookings...
+ </div>
+
+</main>
+
+<script type="module">
+import {supabase} from './supabase.js';
+
+const message=document.getElementById('message');
+const bookingList=document.getElementById('bookingList');
+
+let isAdmin=false;
+let bookings=[];
+let profiles=[];
+let providers=[];
+
+async function checkAdmin(){
+
+ const {data:{user},error}=await supabase.auth.getUser();
+
+ if(error || !user){
+  window.location.href='auth.html';
+  return;
+ }
+
+ const {data:profile,error:profileError}=await supabase
+  .from('profiles')
+  .select('is_admin')
+  .eq('id',user.id)
+  .maybeSingle();
+
+ if(profileError || !profile || profile.is_admin!==true){
+  document.body.innerHTML=
+   '<h2>Access denied. Administrators only.</h2>';
+  return;
+ }
+
+ isAdmin=true;
+ message.textContent='Administrator access confirmed.';
+
+ await loadBookings();
+}
+
+async function loadBookings(){
+
+ if(!isAdmin)return;
+
+ bookingList.textContent='Loading bookings...';
+
+ const [bookingResult,profileResult,providerResult]=
+ await Promise.all([
+
+  supabase.from('bookings')
+   .select('*')
+   .order('created_at',{ascending:false}),
+
+  supabase.from('profiles')
+   .select('id,full_name,phone'),
+
+  supabase.from('providers')
+   .select('user_id,business_name,phone,location')
+ ]);
+
+ if(bookingResult.error){
+  bookingList.textContent=
+   'Could not load bookings: '+bookingResult.error.message;
+  return;
+ }
+
+ if(profileResult.error){
+  bookingList.textContent=
+   'Could not load profiles: '+profileResult.error.message;
+  return;
+ }
+
+ if(providerResult.error){
+  bookingList.textContent=
+   'Could not load providers: '+providerResult.error.message;
+  return;
+ }
+
+ bookings=bookingResult.data||[];
+ profiles=profileResult.data||[];
+ providers=providerResult.data||[];
+
+ renderBookings();
+}
+
+function renderBookings(){
+
+ bookingList.innerHTML='';
+
+ const search=document.getElementById('bookingSearch')
+  .value.trim().toLowerCase();
+
+ const filter=document.getElementById('statusFilter').value;
+
+ const filtered=bookings.filter(b=>{
+
+  const customer=profiles.find(p=>p.id===b.customer_id);
+  const provider=providers.find(p=>p.user_id===b.provider_id);
+
+  const text=[
+   customer?.full_name,
+   provider?.business_name,
+   b.service_description,
+   b.service_location
+  ].join(' ').toLowerCase();
+
+  return text.includes(search)&&
+   (filter==='all'||b.status===filter);
+ });
+
+ if(filtered.length===0){
+  bookingList.textContent='No matching bookings found.';
+  return;
+ }
+
+ filtered.forEach(b=>{
+
+  const customer=profiles.find(p=>p.id===b.customer_id);
+  const provider=providers.find(p=>p.user_id===b.provider_id);
+
+  const card=document.createElement('div');
+  card.className='booking';
+
+  function addDetail(label,value){
+   const p=document.createElement('p');
+   const strong=document.createElement('strong');
+   strong.textContent=label+': ';
+   p.append(strong,document.createTextNode(value||'Not provided'));
+   card.appendChild(p);
+  }
+
+  const heading=document.createElement('h3');
+  heading.textContent=b.service_description||'Service Booking';
+
+  const status=document.createElement('p');
+  status.className='status';
+  status.textContent='Status: '+(b.status||'Unknown');
+
+  card.append(heading,status);
+
+  addDetail('Customer',customer?.full_name);
+  addDetail('Customer Phone',customer?.phone);
+  addDetail('Provider',provider?.business_name);
+  addDetail('Provider Phone',provider?.phone);
+  addDetail('Service Location',b.service_location);
+  addDetail('Booking Date',b.booking_date);
+  addDetail('Booking Created',b.created_at?
+   new Date(b.created_at).toLocaleString():'Unknown');
+
+  bookingList.appendChild(card);
+ });
+}
+
+document.getElementById('bookingSearch')
+ .addEventListener('input',renderBookings);
+
+document.getElementById('statusFilter')
+ .addEventListener('change',renderBookings);
+
+document.getElementById('refreshButton').onclick=loadBookings;
+
+document.getElementById('logoutButton').onclick=async()=>{
+ await supabase.auth.signOut();
+ window.location.href='auth.html';
+};
+
+checkAdmin();
+</script>
+
+</body>
+</html>
