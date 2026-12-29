@@ -1,198 +1,626 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Dashboard | Service Connect</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard | Service Connect</title>
 
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f4f6f9;
-      margin: 0;
-      padding: 20px;
-    }
-
-    h1 {
-      color: #123b63;
-    }
-
-    .card {
-      background: white;
-      padding: 18px;
-      margin: 15px 0;
-      border-radius: 10px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-    }
-
-    button {
-      padding: 10px 15px;
-      border: none;
-      border-radius: 6px;
-      cursor: pointer;
-      margin: 5px;
-    }
-
-    #logoutButton {
-      background: #123b63;
-      color: white;
-    }
-
-    #applications {
-      margin-top: 20px;
-    }
-  </style>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f3f6fb;
+ color:#17243b;
+}
+.sidebar{
+ position:fixed;
+ left:0;top:0;bottom:0;
+ width:240px;
+ background:#102b50;
+ color:white;
+ padding:25px 15px;
+}
+.logo{
+ font-size:21px;
+ font-weight:bold;
+ padding:10px;
+ margin-bottom:35px;
+}
+.sidebar a,.sidebar button{
+ display:block;
+ width:100%;
+ padding:14px;
+ margin:7px 0;
+ border:0;
+ border-radius:7px;
+ color:white;
+ background:transparent;
+ text-align:left;
+ text-decoration:none;
+ cursor:pointer;
+ font-size:14px;
+}
+.sidebar a:hover,.sidebar button:hover,
+.sidebar a.active{background:#234b78}
+.main{
+ margin-left:240px;
+ padding:28px;
+}
+.topbar{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:15px;
+ flex-wrap:wrap;
+ margin-bottom:25px;
+}
+h1{margin:0;color:#102b50}
+.muted{color:#718096;font-size:14px}
+.card{
+ background:white;
+ padding:20px;
+ border-radius:12px;
+ box-shadow:0 3px 12px rgba(0,0,0,.05);
+ margin-bottom:20px;
+}
+.stats{
+ display:grid;
+ grid-template-columns:repeat(4,1fr);
+ gap:16px;
+ margin-bottom:25px;
+}
+.stat h2{font-size:28px;margin:12px 0 5px}
+.stat p{margin:0;color:#718096;font-size:14px}
+.stat-label{font-size:14px;color:#52647a}
+.section-title{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:10px;
+ flex-wrap:wrap;
+ margin-bottom:15px;
+}
+input,select{
+ padding:12px;
+ border:1px solid #d8e0eb;
+ border-radius:7px;
+ width:100%;
+ max-width:350px;
+}
+button{
+ cursor:pointer;
+ border:0;
+ border-radius:7px;
+ padding:11px 15px;
+ font-weight:bold;
+}
+.primary{background:#174a7c;color:white}
+.success{background:#15803d;color:white}
+.danger{background:#b91c1c;color:white}
+.secondary{background:#e7edf5;color:#183653}
+.provider-card,.booking-card,.activity-item{
+ border:1px solid #e4eaf1;
+ border-radius:9px;
+ padding:16px;
+ margin:12px 0;
+ background:white;
+}
+.provider-card h3{margin:0 0 8px;color:#102b50}
+.details{
+ display:none;
+ margin-top:15px;
+ padding:15px;
+ background:#f5f8fc;
+ border-radius:8px;
+}
+.details p{margin:9px 0;overflow-wrap:anywhere}
+.details a{display:inline-block;margin:7px 10px 7px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.badge{
+ display:inline-block;
+ padding:5px 9px;
+ border-radius:20px;
+ background:#fff2d6;
+ color:#946200;
+ font-size:12px;
+}
+table{width:100%;border-collapse:collapse}
+th,td{
+ padding:13px;
+ text-align:left;
+ border-bottom:1px solid #e7edf3;
+ font-size:13px;
+}
+th{color:#52647a;background:#f7f9fc}
+.table-wrap{overflow-x:auto}
+.activity-item strong{color:#102b50}
+.activity-item small{display:block;color:#718096;margin-top:6px}
+.hidden{display:none}
+#statusMessage{color:#52647a}
+@media(max-width:850px){
+ .sidebar{width:190px}
+ .main{margin-left:190px;padding:18px}
+ .stats{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:600px){
+ .sidebar{
+  position:relative;
+  width:100%;
+  padding:12px;
+ }
+ .logo{margin-bottom:10px}
+ .sidebar a,.sidebar button{
+  display:inline-block;
+  width:auto;
+  padding:10px;
+ }
+ .main{margin:0;padding:15px}
+ .stats{grid-template-columns:1fr 1fr;gap:10px}
+ .stat h2{font-size:23px}
+}
+</style>
 </head>
 
 <body>
 
-  <h1>Service Connect Admin</h1>
-  <p id="adminName">Checking administrator access...</p>
+<aside class="sidebar">
+ <div class="logo">Service Connect</div>
+ <a href="#overview" class="active">Dashboard Overview</a>
+ <a href="#applications">Provider Applications</a>
+ <a href="#bookings">All Bookings</a>
+ <a href="#activity">Platform Activity</a>
+ <button id="refreshButton">Refresh Dashboard</button>
+ <button id="logoutButton">Logout</button>
+</aside>
 
-  <div class="card">
+<main class="main">
+
+ <div class="topbar">
+  <div>
+   <h1>Admin Dashboard</h1>
+   <p class="muted" id="adminName">Checking administrator access...</p>
+  </div>
+  <span class="badge">Administrator</span>
+ </div>
+
+ <p id="statusMessage">Loading dashboard...</p>
+
+ <section id="overview">
+  <div class="stats">
+   <div class="card stat">
+    <span class="stat-label">Total Customers</span>
+    <h2 id="totalCustomers">--</h2>
+    <p>Registered customers</p>
+   </div>
+   <div class="card stat">
+    <span class="stat-label">Total Providers</span>
+    <h2 id="totalProviders">--</h2>
+    <p>Registered providers</p>
+   </div>
+   <div class="card stat">
+    <span class="stat-label">Pending Applications</span>
+    <h2 id="pendingProviders">--</h2>
+    <p>Awaiting approval</p>
+   </div>
+   <div class="card stat">
+    <span class="stat-label">Total Bookings</span>
+    <h2 id="totalBookings">--</h2>
+    <p>Platform bookings</p>
+   </div>
+  </div>
+ </section>
+
+ <section id="applications" class="card">
+  <div class="section-title">
+   <div>
     <h2>Provider Applications</h2>
-    <p id="message">Loading applications...</p>
-    <div id="applications"></div>
+    <p class="muted">Review applicants before approving them.</p>
+   </div>
+   <input id="providerSearch" placeholder="Search provider or applicant...">
   </div>
-<div class="card">
-  <h3>All Customer Bookings</h3>
-  <p>Monitor all bookings across Service Connect.</p>
+  <div id="applicationsList">Loading applications...</div>
+ </section>
 
-  <div id="adminBookings">
-    Loading all bookings...
+ <section id="bookings" class="card">
+  <div class="section-title">
+   <div>
+    <h2>All Customer Bookings</h2>
+    <p class="muted">Monitor bookings across the platform.</p>
+   </div>
+   <input id="bookingSearch" placeholder="Search bookings...">
   </div>
-</div>
-  <button id="logoutButton">Logout</button>
+  <div id="adminBookings">Loading bookings...</div>
+ </section>
+
+ <section id="activity" class="card">
+  <div class="section-title">
+   <div>
+    <h2>Recent Platform Activity</h2>
+    <p class="muted">Recent applications, bookings and reviews.</p>
+   </div>
+  </div>
+  <div id="activityList">Loading activity...</div>
+ </section>
+
+</main>
+
 <script type="module">
-  import { supabase } from './supabase.js';
+import { supabase } from './supabase.js';
 
-  const message = document.getElementById('message');
-  const applications = document.getElementById('applications');
+const $ = id => document.getElementById(id);
 
-  const { data: { user }, error } =
-    await supabase.auth.getUser();
+let allProviders = [];
+let allBookings = [];
+let allProfiles = [];
+let currentUser = null;
 
-  if (error || !user) {
-    window.location.href = 'auth.html';
-  } else {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('is_admin, full_name')
-      .eq('id', user.id)
-      .single();
+async function startDashboard(){
+ const {data:{user},error} = await supabase.auth.getUser();
 
-    if (!profile || !profile.is_admin) {
-      document.body.innerHTML =
-        '<h2>Access denied. Administrators only.</h2>';
-    } else {
-      document.getElementById('adminName').textContent =
-        'Welcome, ' + profile.full_name;
+ if(error || !user){
+  window.location.href='auth.html';
+  return;
+ }
 
-      loadApplications();
-      loadAdminBookings();
-    }
+ currentUser=user;
+
+ const {data:profile,error:profileError} = await supabase
+  .from('profiles')
+  .select('full_name,is_admin')
+  .eq('id',user.id)
+  .maybeSingle();
+
+ if(profileError || !profile || profile.is_admin !== true){
+  document.body.innerHTML=
+   '<h2 style="padding:30px">Access denied. Administrators only.</h2>';
+  return;
+ }
+
+ $('adminName').textContent=
+  'Welcome, '+(profile.full_name || 'Administrator');
+
+ await loadDashboard();
+}
+
+async function loadDashboard(){
+ $('statusMessage').textContent='Updating dashboard...';
+
+ await Promise.all([
+  loadProfiles(),
+  loadProviders(),
+  loadBookings()
+ ]);
+
+ await loadStatistics();
+ await loadApplications();
+ await loadAdminBookings();
+ await loadActivity();
+
+ $('statusMessage').textContent='Dashboard updated.';
+}
+
+async function loadProfiles(){
+ const {data,error}=await supabase
+  .from('profiles')
+  .select('*');
+
+ if(error){
+  $('statusMessage').textContent='Profiles: '+error.message;
+  allProfiles=[];
+  return;
+ }
+ allProfiles=data || [];
+}
+
+async function loadProviders(){
+ const {data,error}=await supabase
+  .from('providers')
+  .select('*')
+  .order('created_at',{ascending:false});
+
+ if(error){
+  $('applicationsList').textContent=error.message;
+  allProviders=[];
+  return;
+ }
+ allProviders=data || [];
+}
+
+async function loadBookings(){
+ const {data,error}=await supabase
+  .from('bookings')
+  .select('*')
+  .order('created_at',{ascending:false});
+
+ if(error){
+  $('adminBookings').textContent=error.message;
+  allBookings=[];
+  return;
+ }
+ allBookings=data || [];
+}
+
+async function loadStatistics(){
+ $('totalCustomers').textContent=
+  allProfiles.filter(p=>p.role==='customer' && p.is_admin!==true).length;
+
+ $('totalProviders').textContent=allProviders.length;
+
+ $('pendingProviders').textContent=
+  allProviders.filter(p=>p.verified===false).length;
+
+ $('totalBookings').textContent=allBookings.length;
+}
+
+function getProfile(id){
+ return allProfiles.find(p=>p.id===id) || {};
+}
+
+function addDetail(container,label,value){
+ const p=document.createElement('p');
+ p.textContent=label+': '+(value || 'Not provided');
+ container.appendChild(p);
+}
+
+function addDocument(container,label,url){
+ if(!url)return;
+
+ const link=document.createElement('a');
+ link.href=url;
+ link.target='_blank';
+ link.rel='noopener noreferrer';
+ link.textContent='View '+label;
+ container.appendChild(link);
+}
+
+async function loadApplications(){
+ const list=$('applicationsList');
+ list.innerHTML='';
+
+ const pending=allProviders.filter(p=>p.verified===false);
+
+ if(!pending.length){
+  list.textContent='No pending provider applications.';
+  return;
+ }
+
+ pending.forEach(provider=>{
+  const profile=getProfile(provider.id);
+
+  const card=document.createElement('div');
+  card.className='provider-card';
+
+  const title=document.createElement('h3');
+  title.textContent=provider.business_name || 'Unnamed Business';
+
+  const applicant=document.createElement('p');
+  applicant.textContent=
+   'Applicant: '+(profile.full_name || 'Not provided');
+
+  const location=document.createElement('p');
+  location.textContent=
+   'Location: '+(provider.business_address || provider.location || 'Not provided');
+
+  const badge=document.createElement('span');
+  badge.className='badge';
+  badge.textContent='Pending review';
+
+  const details=document.createElement('div');
+  details.className='details';
+
+  addDetail(details,'Full name',profile.full_name);
+  addDetail(details,'Account phone',profile.phone);
+  addDetail(details,'Account location',profile.location);
+  addDetail(details,'Business name',provider.business_name);
+  addDetail(details,'Business phone',provider.phone);
+  addDetail(details,'Contact email',provider.contact_email);
+  addDetail(details,'WhatsApp',provider.whatsapp);
+  addDetail(details,'Category ID',provider.category_id);
+  addDetail(details,'Business address',provider.business_address);
+  addDetail(details,'Location',provider.location);
+  addDetail(details,'Experience',provider.experience_year+' years');
+  addDetail(details,'Skills',provider.skills);
+  addDetail(details,'Working hours',provider.working_hours);
+  addDetail(details,'Description',provider.description);
+  addDetail(details,'Application date',provider.created_at);
+
+  addDocument(details,'Profile Picture',provider.profile_image_url);
+  addDocument(details,'CV',provider.cv_url);
+  addDocument(details,'Certificates',provider.certificates_url);
+
+  if(provider.profile_image_url){
+   const image=document.createElement('img');
+   image.src=provider.profile_image_url;
+   image.alt='Provider profile';
+   image.style.maxWidth='130px';
+   image.style.display='block';
+   image.style.margin='12px 0';
+   details.appendChild(image);
   }
 
-  async function loadApplications() {
-    const { data, error } = await supabase
-      .from('providers')
-      .select('*')
-      .eq('verified', false);
+  const actions=document.createElement('div');
+  actions.className='actions';
 
-    if (error) {
-      message.textContent = error.message;
-      return;
-    }
+  const view=document.createElement('button');
+  view.className='secondary';
+  view.textContent='View Full Application';
 
-    applications.innerHTML = '';
+  view.onclick=()=>{
+   const opened=details.style.display==='block';
+   details.style.display=opened?'none':'block';
+   view.textContent=opened?'View Full Application':'Hide Application';
+  };
 
-    if (!data || data.length === 0) {
-      message.textContent = 'No pending applications.';
-      return;
-    }
+  const approve=document.createElement('button');
+  approve.className='success';
+  approve.textContent='Approve Provider';
 
-    message.textContent = 'Pending applications: ' + data.length;
+  approve.onclick=async()=>{
+   if(!confirm('Are you sure you want to approve this provider?'))return;
 
-    data.forEach(provider => {
-      const card = document.createElement('div');
-      card.className = 'card';
+   approve.disabled=true;
+   approve.textContent='Approving...';
 
-      const name = document.createElement('h3');
-      name.textContent = provider.business_name;
+   const {error}=await supabase
+    .from('providers')
+    .update({verified:true})
+    .eq('id',provider.id);
 
-      const description = document.createElement('p');
-      description.textContent = provider.description;
-
-      const location = document.createElement('p');
-      location.textContent = 'Location: ' + provider.location;
-
-      const approve = document.createElement('button');
-      approve.textContent = 'Approve';
-      approve.style.background = 'green';
-      approve.style.color = 'white';
-
-      approve.onclick = async () => {
-        const { error } = await supabase
-          .from('providers')
-          .update({ verified: true })
-          .eq('id', provider.id);
-
-        if (error) {
-          message.textContent = error.message;
-        } else {
-          message.textContent = 'Provider approved!';
-          loadApplications();
-        }
-      };
-
-      card.append(name, description, location, approve);
-      applications.appendChild(card);
-    });
-  }
-// Load all customer bookings
-async function loadAdminBookings() {
-  const bookingList =
-    document.getElementById('adminBookings');
-
-  bookingList.textContent = 'Loading all bookings...';
-
-  const { data, error } = await supabase
-    .from('bookings')
-    .select('*')
-    .order('created_at', { ascending: false });
-
-  if (error) {
-    bookingList.textContent = error.message;
+   if(error){
+    alert('Approval failed: '+error.message);
+    approve.disabled=false;
+    approve.textContent='Approve Provider';
     return;
-  }
+   }
 
-  bookingList.innerHTML = '';
+   alert('Provider approved successfully.');
+   await loadDashboard();
+  };
 
-  if (!data || data.length === 0) {
-    bookingList.textContent = 'No bookings found.';
-    return;
-  }
+  actions.append(view,approve);
+  card.append(title,applicant,location,badge,actions,details);
+  list.appendChild(card);
+ });
+}
 
-  data.forEach(booking => {
-    const card = document.createElement('div');
-    card.className = 'card';
+function renderBookings(){
+ const container=$('adminBookings');
+ const search=$('bookingSearch').value.toLowerCase();
 
-    const details = document.createElement('p');
-    details.textContent =
-      'Service: ' + booking.service_description +
-      ' | Location: ' + booking.service_location +
-      ' | Date: ' + booking.booking_date +
-      ' | Status: ' + booking.status;
+ container.innerHTML='';
 
-    card.appendChild(details);
-    bookingList.appendChild(card);
+ const filtered=allBookings.filter(b=>
+  [b.service_description,b.service_location,b.status]
+   .some(v=>String(v || '').toLowerCase().includes(search))
+ );
+
+ if(!filtered.length){
+  container.textContent='No matching bookings found.';
+  return;
+ }
+
+ filtered.forEach(booking=>{
+  const card=document.createElement('div');
+  card.className='booking-card';
+
+  const description=document.createElement('p');
+  description.textContent='Service: '+booking.service_description;
+
+  const location=document.createElement('p');
+  location.textContent='Location: '+booking.service_location;
+
+  const date=document.createElement('p');
+  date.textContent='Booking date: '+booking.booking_date;
+
+  const status=document.createElement('p');
+  status.textContent='Status: '+booking.status;
+
+  const customer=document.createElement('p');
+  customer.textContent='Customer ID: '+booking.customer_id;
+
+  const provider=document.createElement('p');
+  provider.textContent='Provider ID: '+booking.provider_id;
+
+  card.append(description,location,date,status,customer,provider);
+  container.appendChild(card);
+ });
+}
+
+async function loadAdminBookings(){
+ renderBookings();
+}
+
+async function loadActivity(){
+ const container=$('activityList');
+ container.innerHTML='';
+
+ const activities=[];
+
+ allProviders.forEach(p=>{
+  activities.push({
+   date:p.created_at,
+   title:p.verified?'Provider registered / approved':'New provider application',
+   detail:p.business_name || 'Provider application'
   });
-  }
-  document.getElementById('logoutButton').onclick =
-    async () => {
-      await supabase.auth.signOut();
-      window.location.href = 'auth.html';
-    };
-        </script>
+ });
+
+ allBookings.forEach(b=>{
+  activities.push({
+   date:b.created_at,
+   title:'Booking created',
+   detail:b.service_description || 'Customer booking'
+  });
+ });
+
+ const {data:reviews,error}=await supabase
+  .from('reviews')
+  .select('rating,comment,created_at')
+  .order('created_at',{ascending:false})
+  .limit(30);
+
+ if(!error && reviews){
+  reviews.forEach(r=>{
+   activities.push({
+    date:r.created_at,
+    title:'Customer review submitted',
+    detail:'Rating: '+r.rating+'/5'+
+     (r.comment?' — '+r.comment:'')
+   });
+  });
+ }
+
+ activities.sort((a,b)=>
+  new Date(b.date || 0)-new Date(a.date || 0)
+ );
+
+ const recent=activities.slice(0,30);
+
+ if(!recent.length){
+  container.textContent='No activity available yet.';
+  return;
+ }
+
+ recent.forEach(activity=>{
+  const item=document.createElement('div');
+  item.className='activity-item';
+
+  const title=document.createElement('strong');
+  title.textContent=activity.title;
+
+  const detail=document.createElement('p');
+  detail.textContent=activity.detail;
+
+  const time=document.createElement('small');
+  time.textContent=activity.date
+   ?new Date(activity.date).toLocaleString()
+   :'Date unavailable';
+
+  item.append(title,detail,time);
+  container.appendChild(item);
+ });
+}
+
+$('providerSearch').addEventListener('input',()=>{
+ const search=$('providerSearch').value.toLowerCase();
+
+ document.querySelectorAll('.provider-card').forEach(card=>{
+  card.style.display=card.textContent.toLowerCase().includes(search)
+   ?'block':'none';
+ });
+});
+
+$('bookingSearch').addEventListener('input',renderBookings);
+
+$('refreshButton').onclick=loadDashboard;
+
+$('logoutButton').onclick=async()=>{
+ await supabase.auth.signOut();
+ window.location.href='auth.html';
+};
+
+startDashboard();
+</script>
+
 </body>
 </html>
