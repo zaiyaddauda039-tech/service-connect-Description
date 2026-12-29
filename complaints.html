@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Submit a Complaint | Service Connect</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ padding:20px;
+ font-family:Arial,sans-serif;
+ background:#f3f6fb;
+ color:#17243b;
+}
+.container{
+ max-width:600px;
+ margin:30px auto;
+ background:white;
+ padding:28px;
+ border-radius:12px;
+ box-shadow:0 3px 15px rgba(0,0,0,.07);
+}
+h1{color:#102b50}
+p{color:#64748b}
+label{
+ display:block;
+ margin-top:17px;
+ font-weight:bold;
+}
+input,select,textarea{
+ width:100%;
+ padding:13px;
+ margin-top:8px;
+ border:1px solid #d8e0eb;
+ border-radius:7px;
+ font-size:15px;
+}
+textarea{min-height:130px;resize:vertical}
+button{
+ width:100%;
+ margin-top:22px;
+ padding:14px;
+ background:#102b50;
+ color:white;
+ border:0;
+ border-radius:7px;
+ font-size:16px;
+ font-weight:bold;
+ cursor:pointer;
+}
+button:disabled{opacity:.6}
+#message{margin-top:15px;font-weight:bold}
+.back{
+ display:inline-block;
+ margin-bottom:15px;
+ color:#2563eb;
+ text-decoration:none;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<a href="index.html" class="back">← Back to Home</a>
+
+<h1>Submit a Complaint</h1>
+<p>Tell us about the problem you experienced. Our support team will review it.</p>
+
+<form id="complaintForm">
+
+<label for="category">Complaint Category</label>
+<select id="category" required>
+ <option value="">Select category</option>
+ <option value="Provider issue">Provider issue</option>
+ <option value="Customer issue">Customer issue</option>
+ <option value="Booking problem">Booking problem</option>
+ <option value="Payment problem">Payment problem</option>
+ <option value="Account problem">Account problem</option>
+ <option value="Fraud or suspicious activity">Fraud or suspicious activity</option>
+ <option value="Other">Other</option>
+</select>
+
+<label for="subject">Complaint Subject</label>
+<input id="subject" type="text"
+ placeholder="Briefly describe the issue" required maxlength="150">
+
+<label for="description">Full Complaint Details</label>
+<textarea id="description"
+ placeholder="Explain what happened and provide relevant details..."
+ required maxlength="5000"></textarea>
+
+<button type="submit" id="submitButton">
+Submit Complaint
+</button>
+
+<p id="message"></p>
+
+</form>
+</div>
+
+<script type="module">
+import {supabase} from './supabase.js';
+
+const form=document.getElementById('complaintForm');
+const message=document.getElementById('message');
+const submitButton=document.getElementById('submitButton');
+
+const {data:{user},error:authError}=
+ await supabase.auth.getUser();
+
+if(authError || !user){
+ message.textContent='Please log in to submit a complaint.';
+ submitButton.disabled=true;
+ setTimeout(()=>{
+  window.location.href='auth.html';
+ },2000);
+}
+
+form.addEventListener('submit',async(e)=>{
+ e.preventDefault();
+
+ if(!user)return;
+
+ const category=document.getElementById('category').value;
+ const subject=document.getElementById('subject').value.trim();
+ const description=document.getElementById('description').value.trim();
+
+ if(!category || !subject || !description){
+  message.textContent='Please complete all fields.';
+  return;
+ }
+
+ submitButton.disabled=true;
+ submitButton.textContent='Submitting...';
+ message.textContent='';
+
+ const {error}=await supabase
+  .from('complaints')
+  .insert({
+   user_id:user.id,
+   category:category,
+   subject:subject,
+   description:description
+  });
+
+ if(error){
+  message.textContent='Could not submit complaint: '+error.message;
+  submitButton.disabled=false;
+  submitButton.textContent='Submit Complaint';
+  return;
+ }
+
+ message.textContent='Your complaint has been submitted successfully!';
+
+ form.reset();
+ submitButton.textContent='Submitted';
+});
+</script>
+
+</body>
+</html>
